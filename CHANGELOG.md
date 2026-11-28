@@ -8,6 +8,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Added specs for UBI plugin endpoints ([#845](https://github.com/opensearch-project/opensearch-api-specification/pull/845))
 
 ### Fixed
+- Fixed the `delete_by_query` and `update_by_query` `_source`, `_source_excludes`, and `_source_includes` descriptions, which said these parameters select the returned source: they filter the source fetched by the internal search request, and `update_by_query` writes that source back to each document ([#PRNUM](https://github.com/opensearch-project/opensearch-api-specification/pull/PRNUM))
 - Fixed `indices.close` and `indices.open` to document the `400` response returned when no index is specified ([#1235](https://github.com/opensearch-project/opensearch-api-specification/pull/1235))
 
 - Fixed `cluster.describe_settings` to declare a `400` error response ([#1361](https://github.com/opensearch-project/opensearch-api-specification/pull/1361))
