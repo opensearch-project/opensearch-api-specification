@@ -1228,9 +1228,16 @@ paths:
         - Security
       x-version-added: '1.0'
       description: Retrieve all internal users. Legacy API.
+      parameters:
+        - $ref: '#/components/parameters/security.get_users_legacy::query.filterBy'
+        - $ref: '#/components/parameters/security.get_users_legacy::query.next_token'
+        - $ref: '#/components/parameters/security.get_users_legacy::query.size'
+        - $ref: '#/components/parameters/security.get_users_legacy::query.sort'
       responses:
         '200':
           $ref: '#/components/responses/security.get_users_legacy@200'
+        '400':
+          $ref: '#/components/responses/security.get_users_legacy@400'
   /_plugins/_security/api/user/{username}:
     get:
       operationId: security.get_user_legacy.0
@@ -1977,7 +1984,14 @@ components:
       content:
         application/json:
           schema:
-            $ref: '../schemas/security._common.yaml#/components/schemas/UsersMap'
+            oneOf:
+              - $ref: '../schemas/security._common.yaml#/components/schemas/UsersMap'
+              - $ref: '../schemas/security._common.yaml#/components/schemas/PaginatedUsers'
+    security.get_users_legacy@400:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/Error'
     security.health@200:
       content:
         application/json:
@@ -2393,16 +2407,18 @@ components:
       schema:
         type: string
       required: false
+      x-version-added: '3.10'
     security.get_action_groups::query.size:
       name: size
       in: query
-      description: The maximum number of action groups to return in a single page.
+      description: The maximum number of action groups to return in a single page. Defaults to 100 when pagination is requested through `size`, `sort`, or `next_token`; otherwise the full collection is returned.
       schema:
         type: integer
         minimum: 1
         maximum: 1000
         default: 100
       required: false
+      x-version-added: '3.10'
     security.get_action_groups::query.sort:
       name: sort
       in: query
@@ -2410,6 +2426,7 @@ components:
       schema:
         $ref: '../schemas/_common.yaml#/components/schemas/SortOrder'
       required: false
+      x-version-added: '3.10'
     security.get_node_certificates::path.node_id:
       name: node_id
       in: path
@@ -2473,16 +2490,18 @@ components:
       schema:
         type: string
       required: false
+      x-version-added: '3.10'
     security.get_distinguished_names::query.size:
       name: size
       in: query
-      description: The maximum number of node distinguished names to return in a single page.
+      description: The maximum number of node distinguished names to return in a single page. Defaults to 100 when pagination is requested through `size`, `sort`, or `next_token`; otherwise the full collection is returned.
       schema:
         type: integer
         minimum: 1
         maximum: 1000
         default: 100
       required: false
+      x-version-added: '3.10'
     security.get_distinguished_names::query.sort:
       name: sort
       in: query
@@ -2490,6 +2509,7 @@ components:
       schema:
         $ref: '../schemas/_common.yaml#/components/schemas/SortOrder'
       required: false
+      x-version-added: '3.10'
     security.get_role::path.role:
       name: role
       in: path
@@ -2504,16 +2524,18 @@ components:
       schema:
         type: string
       required: false
+      x-version-added: '3.10'
     security.get_roles::query.size:
       name: size
       in: query
-      description: The maximum number of roles to return in a single page.
+      description: The maximum number of roles to return in a single page. Defaults to 100 when pagination is requested through `size`, `sort`, or `next_token`; otherwise the full collection is returned.
       schema:
         type: integer
         minimum: 1
         maximum: 1000
         default: 100
       required: false
+      x-version-added: '3.10'
     security.get_roles::query.sort:
       name: sort
       in: query
@@ -2521,6 +2543,7 @@ components:
       schema:
         $ref: '../schemas/_common.yaml#/components/schemas/SortOrder'
       required: false
+      x-version-added: '3.10'
     security.get_role_mapping::path.role:
       name: role
       in: path
@@ -2535,16 +2558,18 @@ components:
       schema:
         type: string
       required: false
+      x-version-added: '3.10'
     security.get_role_mappings::query.size:
       name: size
       in: query
-      description: The maximum number of role mappings to return in a single page.
+      description: The maximum number of role mappings to return in a single page. Defaults to 100 when pagination is requested through `size`, `sort`, or `next_token`; otherwise the full collection is returned.
       schema:
         type: integer
         minimum: 1
         maximum: 1000
         default: 100
       required: false
+      x-version-added: '3.10'
     security.get_role_mappings::query.sort:
       name: sort
       in: query
@@ -2552,6 +2577,7 @@ components:
       schema:
         $ref: '../schemas/_common.yaml#/components/schemas/SortOrder'
       required: false
+      x-version-added: '3.10'
     security.get_sslinfo::query.show_dn:
       name: show_dn
       in: query
@@ -2573,16 +2599,18 @@ components:
       schema:
         type: string
       required: false
+      x-version-added: '3.10'
     security.get_tenants::query.size:
       name: size
       in: query
-      description: The maximum number of tenants to return in a single page.
+      description: The maximum number of tenants to return in a single page. Defaults to 100 when pagination is requested through `size`, `sort`, or `next_token`; otherwise the full collection is returned.
       schema:
         type: integer
         minimum: 1
         maximum: 1000
         default: 100
       required: false
+      x-version-added: '3.10'
     security.get_tenants::query.sort:
       name: sort
       in: query
@@ -2590,6 +2618,7 @@ components:
       schema:
         $ref: '../schemas/_common.yaml#/components/schemas/SortOrder'
       required: false
+      x-version-added: '3.10'
     security.get_user::path.username:
       name: username
       in: path
@@ -2604,6 +2633,7 @@ components:
       schema:
         $ref: '../schemas/security._common.yaml#/components/schemas/UserFilterType'
       required: false
+      x-version-added: '2.12'
     security.get_users::query.next_token:
       name: next_token
       in: query
@@ -2611,16 +2641,18 @@ components:
       schema:
         type: string
       required: false
+      x-version-added: '3.10'
     security.get_users::query.size:
       name: size
       in: query
-      description: The maximum number of internal users to return in a single page.
+      description: The maximum number of internal users to return in a single page. Defaults to 100 when pagination is requested through `size`, `sort`, or `next_token`; otherwise the full collection is returned.
       schema:
         type: integer
         minimum: 1
         maximum: 1000
         default: 100
       required: false
+      x-version-added: '3.10'
     security.get_users::query.sort:
       name: sort
       in: query
@@ -2628,6 +2660,7 @@ components:
       schema:
         $ref: '../schemas/_common.yaml#/components/schemas/SortOrder'
       required: false
+      x-version-added: '3.10'
     security.get_user_legacy::path.username:
       name: username
       in: path
@@ -2635,6 +2668,41 @@ components:
       schema:
         type: string
       required: true
+    security.get_users_legacy::query.filterBy:
+      name: filterBy
+      in: query
+      description: The user type to filter internal users by.
+      schema:
+        $ref: '../schemas/security._common.yaml#/components/schemas/UserFilterType'
+      required: false
+      x-version-added: '2.12'
+    security.get_users_legacy::query.next_token:
+      name: next_token
+      in: query
+      description: The opaque cursor token returned by a previous page request.
+      schema:
+        type: string
+      required: false
+      x-version-added: '3.10'
+    security.get_users_legacy::query.size:
+      name: size
+      in: query
+      description: The maximum number of internal users to return in a single page. Defaults to 100 when pagination is requested through `size`, `sort`, or `next_token`; otherwise the full collection is returned.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 1000
+        default: 100
+      required: false
+      x-version-added: '3.10'
+    security.get_users_legacy::query.sort:
+      name: sort
+      in: query
+      description: The sort direction by username.
+      schema:
+        $ref: '../schemas/_common.yaml#/components/schemas/SortOrder'
+      required: false
+      x-version-added: '3.10'
     security.health::query.mode:
       name: mode
       in: query
