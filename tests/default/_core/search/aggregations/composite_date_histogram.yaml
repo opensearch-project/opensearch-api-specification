@@ -74,6 +74,34 @@ chapters:
               - key:
                   released_month: 1325376000000
                 doc_count: 1
+  - synopsis: Aggregate with a date_histogram source using `fixed_interval`.
+    path: /{index}/_search
+    parameters:
+      index: movies
+    method: POST
+    request:
+      payload:
+        size: 0
+        aggs:
+          by_30_days:
+            composite:
+              sources:
+                - released_30_days:
+                    date_histogram:
+                      field: released
+                      fixed_interval: 30d
+    response:
+      status: 200
+      payload:
+        aggregations:
+          by_30_days:
+            buckets:
+              - key:
+                  released_30_days: 1316736000000
+                doc_count: 2
+              - key:
+                  released_30_days: 1324512000000
+                doc_count: 1
 epilogues:
   - path: /movies
     method: DELETE
