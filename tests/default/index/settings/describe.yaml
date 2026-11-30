@@ -1,0 +1,72 @@
+$schema: ../../../../json_schemas/test_story.schema.yaml
+
+description: Test describing index setting definitions.
+version: '>= 3.11'
+chapters:
+  - synopsis: Describes whether a dynamic index setting is dynamic.
+    path: /_index/_settings/_describe
+    method: GET
+    parameters:
+      settings: index.number_of_replicas
+    response:
+      status: 200
+      payload:
+        settings:
+          index.number_of_replicas:
+            dynamic: true
+  - synopsis: Describes a static index setting.
+    path: /_index/_settings/_describe
+    method: GET
+    parameters:
+      settings: index.number_of_shards
+    response:
+      status: 200
+      payload:
+        settings:
+          index.number_of_shards:
+            dynamic: false
+  - synopsis: Describes the declared default and validation of a bounded integer setting.
+    path: /_index/_settings/_describe
+    method: GET
+    parameters:
+      settings: index.number_of_replicas
+    response:
+      status: 200
+      payload:
+        settings:
+          index.number_of_replicas:
+            dynamic: true
+            default: '1'
+            validation:
+              type: integer
+              min: '0'
+  - synopsis: Describes multiple settings in a single request.
+    path: /_index/_settings/_describe
+    method: GET
+    parameters:
+      settings: index.number_of_replicas,index.refresh_interval
+    response:
+      status: 200
+      payload:
+        settings:
+          index.number_of_replicas:
+            dynamic: true
+          index.refresh_interval:
+            dynamic: true
+            default: 1s
+  - synopsis: Omits unknown settings from the response.
+    path: /_index/_settings/_describe
+    method: GET
+    parameters:
+      settings: index.this_setting_does_not_exist
+    response:
+      status: 200
+      payload:
+        settings: {}
+  - synopsis: Rejects a wildcard that is not a trailing prefix.
+    path: /_index/_settings/_describe
+    method: GET
+    parameters:
+      settings: '*'
+    response:
+      status: 400
