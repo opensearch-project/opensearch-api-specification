@@ -151,6 +151,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Fixed `NodeInfo` specification by adding `cors`, `serial_filter`, `tcp` and `initial_state_timeout` properties, changed `memory_lock` to be an optional `StringifiedBoolean` ([#1267](https://github.com/opensearch-project/opensearch-api-specification/pull/1267))
 - Fixed field_caps to exclude 'fields' from request body since those are passed as query parameters ([#1216](https://github.com/opensearch-project/opensearch-api-specification/pull/1216))
 - Fixed `tests/plugins/security/_core/settings.yaml` failing when no index existed by creating one in a prologue ([#1365](https://github.com/opensearch-project/opensearch-api-specification/pull/1365))
+- Fixed the security `create_role`, `create_user`, `create_user_legacy`, `create_action_group` and `create_action_groups` request bodies to use new `CreateRoleParams`, `CreateUserParams` and `CreateActionGroupParams` schemas without the response-only `static` field, which the server rejects; this changes the generated client types ([#1359](https://github.com/opensearch-project/opensearch-api-specification/pull/1359))
 
 ### Security
 - Upgraded `axios` 1.18.1 → 1.20.0 and `qs` 6.16.0 → 6.16.1, and pinned transitive `handlebars` to 4.7.10, to fix newly disclosed CVEs. Added `as R` casts in `OpenSearchHttpClient` for the axios 1.19+ response-type change ([#1282](https://github.com/opensearch-project/opensearch-api-specification/pull/1282))
