@@ -1,0 +1,68 @@
+$schema: ../../../../json_schemas/test_story.schema.yaml
+
+description: Test the hyphenation_decompounder token filter settings.
+version: '>= 2.17'
+warnings:
+  invalid-path-detected: false
+  multiple-paths-detected: false
+prologues:
+  - path: /{index}
+    method: PUT
+    parameters:
+      index: decompounded
+    request:
+      payload:
+        settings:
+          analysis:
+            filter:
+              decompounder:
+                type: hyphenation_decompounder
+                hyphenation_patterns_path: da_UTF8.xml
+                word_list: [basketball, basket, ball, kurv]
+                no_overlapping_matches: false
+                no_sub_matches: true
+            analyzer:
+              decompounding:
+                type: custom
+                tokenizer: standard
+                filter: [decompounder]
+epilogues:
+  - path: /{index}
+    method: DELETE
+    parameters:
+      index: decompounded
+    status: [200, 404]
+chapters:
+  - synopsis: Get the settings of an index with a hyphenation_decompounder token filter.
+    path: /{index}/_settings
+    method: GET
+    parameters:
+      index: decompounded
+    response:
+      status: 200
+      payload:
+        decompounded:
+          settings:
+            index:
+              analysis:
+                filter:
+                  decompounder:
+                    type: hyphenation_decompounder
+                    no_overlapping_matches: 'false'
+                    no_sub_matches: 'true'
+  - synopsis: Analyze text with a hyphenation_decompounder token filter that skips sub-matches.
+    path: /{index}/_analyze
+    method: POST
+    parameters:
+      index: decompounded
+    request:
+      payload:
+        analyzer: decompounding
+        text: basketballkurv
+    response:
+      status: 200
+      payload:
+        tokens:
+          - token: basketballkurv
+          - token: basketball
+          - token: kurv
