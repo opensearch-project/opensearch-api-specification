@@ -1,0 +1,63 @@
+$schema: ../../../../json_schemas/test_story.schema.yaml
+
+description: Test cancelling the tiering operation of an index.
+version: '>= 3.7'
+prologues:
+  - path: /{index}
+    method: PUT
+    parameters:
+      index: authors
+    request:
+      payload:
+        settings:
+          number_of_replicas: 0
+  - path: /{index}
+    method: PUT
+    parameters:
+      index: series
+    request:
+      payload:
+        settings:
+          number_of_replicas: 0
+  # With allocation disabled the shard can't relocate, so the tiering operation stays in progress.
+  - path: /_cluster/settings
+    method: PUT
+    request:
+      payload:
+        transient:
+          cluster.routing.allocation.enable: none
+  - path: /{index}/_tier/warm
+    method: POST
+    parameters:
+      index: series
+epilogues:
+  - path: /_cluster/settings
+    method: PUT
+    request:
+      payload:
+        transient:
+          cluster.routing.allocation.enable: all
+  - path: /{index}
+    method: DELETE
+    parameters:
+      index: authors,series
+    status: [200, 404]
+chapters:
+  - synopsis: Cancel tiering of an index that is not being tiered.
+    path: /_tier/_cancel/{index}
+    method: POST
+    parameters:
+      index: authors
+      timeout: 30s
+      cluster_manager_timeout: 30s
+    response:
+      status: 400
+  - synopsis: Cancel tiering of an index that is being tiered.
+    path: /_tier/_cancel/{index}
+    method: POST
+    parameters:
+      index: series
+    response:
+      status: 200
+      payload:
+        acknowledged: true

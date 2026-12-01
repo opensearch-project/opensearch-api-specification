@@ -35,22 +35,12 @@ components:
             type: string
 
     ActionGroup:
-      type: object
-      properties:
-        reserved:
-          type: boolean
-        hidden:
-          type: boolean
-        allowed_actions:
-          type: array
-          items:
-            type: string
-        type:
-          type: string
-        description:
-          type: string
-        static:
-          type: boolean
+      allOf:
+        - $ref: '#/components/schemas/CreateActionGroupParams'
+        - type: object
+          properties:
+            static:
+              type: boolean
 
     ActionGroupsMap:
       type: object
@@ -114,6 +104,10 @@ components:
           items:
             type: string
         disabled_transport_categories:
+          type: array
+          items:
+            type: string
+        disabled_categories:
           type: array
           items:
             type: string
@@ -187,12 +181,24 @@ components:
     CertificatesDetail:
       type: object
       properties:
-        issuer_dn:
+        format:
           type: string
+          x-version-added: 3.0.0
+        alias:
+          type: string
+          x-version-added: 3.0.0
         subject_dn:
           type: string
         san:
           type: string
+        serial_number:
+          type: string
+          x-version-added: 3.0.0
+        issuer_dn:
+          type: string
+        has_private_key:
+          type: boolean
+          x-version-added: 3.0.0
         not_before:
           type: string
         not_after:
@@ -302,11 +308,79 @@ components:
           items:
             type: string
 
+    CreateActionGroupParams:
+      type: object
+      properties:
+        reserved:
+          type: boolean
+          description: Whether the action group is reserved. Only accepted from a super admin (admin certificate) or a REST API admin; otherwise rejected as an invalid key.
+        hidden:
+          type: boolean
+          description: Whether the action group is hidden. Only accepted from a super admin (admin certificate) or a REST API admin, on version 2.15 and later.
+        allowed_actions:
+          type: array
+          items:
+            type: string
+        type:
+          type: string
+        description:
+          type: string
+
+    CreateRoleParams:
+      type: object
+      properties:
+        reserved:
+          type: boolean
+          description: Whether the role is reserved. Only accepted from a super admin (admin certificate) or a REST API admin; otherwise rejected as an invalid key.
+        hidden:
+          type: boolean
+          description: Whether the role is hidden. Only accepted from a super admin (admin certificate) or a REST API admin, on version 2.16 and later.
+        description:
+          type: string
+        cluster_permissions:
+          type: array
+          items:
+            type: string
+        index_permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/IndexPermission'
+        tenant_permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TenantPermission'
+
     CreateTenantParams:
       type: object
       properties:
         description:
           type: string
+
+    CreateUserParams:
+      type: object
+      properties:
+        password:
+          type: string
+        hash:
+          type: string
+        reserved:
+          type: boolean
+          description: Whether the user is reserved. Only accepted from a super admin (admin certificate) or a REST API admin; otherwise rejected as an invalid key.
+        hidden:
+          type: boolean
+          description: Whether the user is hidden. Only accepted from a super admin (admin certificate) or a REST API admin, on version 2.16 and later.
+        backend_roles:
+          type: array
+          items:
+            type: string
+        attributes:
+          $ref: '#/components/schemas/UserAttributes'
+        description:
+          type: string
+        opendistro_security_roles:
+          type: array
+          items:
+            type: string
 
     DashboardsInfo:
       type: object
@@ -346,6 +420,22 @@ components:
         password_validation_regex:
           type: string
           description: The regular expression used perform password validation.
+        api_tokens_enabled:
+          type: boolean
+          description: Indicates whether API tokens are enabled.
+        resource_sharing_enabled:
+          type: boolean
+          description: Indicates whether resource sharing is enabled.
+          x-version-added: 3.3.0
+        preferred_tenants:
+          type: array
+          description: The list of preferred tenants.
+          items:
+            type: string
+        max_duration_seconds:
+          type: integer
+          format: int64
+          description: The maximum duration, in seconds, for an API token.
 
     DistinguishedNames:
       type: object
@@ -397,8 +487,24 @@ components:
           type: string
         do_not_fail_on_forbidden_empty:
           type: boolean
+        privileges_evaluation_ignore_unauthorized_indices:
+          type: boolean
+        api_tokens:
+          $ref: '#/components/schemas/ApiTokensConfig'
         on_behalf_of:
           type: object
+
+    ApiTokensConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        max_duration_seconds:
+          type: integer
+          format: int64
+        max_tokens:
+          type: integer
+          format: int64
 
     GenerateOBOToken:
       type: object
@@ -497,6 +603,10 @@ components:
           type: array
           items:
             type: string
+        preferred_tenants:
+          type: array
+          items:
+            type: string
 
     OBOToken:
       type: object
@@ -564,28 +674,12 @@ components:
               type: string
 
     Role:
-      type: object
-      properties:
-        reserved:
-          type: boolean
-        hidden:
-          type: boolean
-        description:
-          type: string
-        cluster_permissions:
-          type: array
-          items:
-            type: string
-        index_permissions:
-          type: array
-          items:
-            $ref: '#/components/schemas/IndexPermission'
-        tenant_permissions:
-          type: array
-          items:
-            $ref: '#/components/schemas/TenantPermission'
-        static:
-          type: boolean
+      allOf:
+        - $ref: '#/components/schemas/CreateRoleParams'
+        - type: object
+          properties:
+            static:
+              type: boolean
 
     RoleMapping:
       type: object
@@ -756,30 +850,12 @@ components:
                 type: string
 
     User:
-      type: object
-      properties:
-        password:
-          type: string
-        hash:
-          type: string
-        reserved:
-          type: boolean
-        hidden:
-          type: boolean
-        backend_roles:
-          type: array
-          items:
-            type: string
-        attributes:
-          $ref: '#/components/schemas/UserAttributes'
-        description:
-          type: string
-        opendistro_security_roles:
-          type: array
-          items:
-            type: string
-        static:
-          type: boolean
+      allOf:
+        - $ref: '#/components/schemas/CreateUserParams'
+        - type: object
+          properties:
+            static:
+              type: boolean
 
     UserAttributes:
       type: object
@@ -809,6 +885,8 @@ components:
         is_admin:
           type: boolean
         is_node_certificate_request:
+          type: boolean
+        is_authenticated:
           type: boolean
 
     TenantInfo:
