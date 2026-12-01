@@ -2,6 +2,38 @@ $schema: ../../../../json_schemas/test_story.schema.yaml
 
 description: Test listing the tiering operations in the cluster.
 version: '>= 3.7'
+prologues:
+  - path: /{index}
+    method: PUT
+    parameters:
+      index: series
+    request:
+      payload:
+        settings:
+          number_of_replicas: 0
+  # With allocation disabled the shard can't relocate, so the tiering operation stays in progress.
+  - path: /_cluster/settings
+    method: PUT
+    request:
+      payload:
+        transient:
+          cluster.routing.allocation.enable: none
+  - path: /{index}/_tier/warm
+    method: POST
+    parameters:
+      index: series
+epilogues:
+  - path: /_cluster/settings
+    method: PUT
+    request:
+      payload:
+        transient:
+          cluster.routing.allocation.enable: all
+  - path: /{index}
+    method: DELETE
+    parameters:
+      index: series
+    status: [200, 404]
 chapters:
   - synopsis: List tiering operations.
     path: /_tier/all
@@ -16,7 +48,10 @@ chapters:
       format: json
     response:
       status: 200
-      payload: []
+      payload:
+        - index: series
+          source: HOT
+          target: WARM
   - synopsis: List tiering operations to the warm tier.
     path: /_tier/all
     method: GET
@@ -25,6 +60,17 @@ chapters:
       target: _warm
     response:
       status: 200
+      payload:
+        - index: series
+  - synopsis: List tiering operations to the hot tier.
+    path: /_tier/all
+    method: GET
+    parameters:
+      format: json
+      target: _hot
+    response:
+      status: 200
+      payload: []
   - synopsis: List tiering operations with column headers, sorted by index.
     path: /_tier/all
     method: GET
