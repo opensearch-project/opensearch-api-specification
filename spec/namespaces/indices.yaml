@@ -3317,6 +3317,7 @@ components:
             description: |-
               The result of removing a block, for each index that matched the request.
               `acknowledged` is `false` if not every node applied the change before `timeout` expired, or if the block could not be removed from at least one index. The HTTP status is `200` in both cases.
+              If `timeout` expired, the block may still have been removed, so check `unblocked` for each index.
             allOf:
               - $ref: '../schemas/_common.yaml#/components/schemas/AcknowledgedResponseBase'
               - type: object
@@ -5583,7 +5584,7 @@ components:
       name: timeout
       description: |-
         Period to wait for every node to apply the change.
-        If the timeout expires first, the response has `acknowledged` set to `false`. Defaults to `30s`.
+        If the timeout expires first, the response has `acknowledged` set to `false`, but the block may still have been removed. Defaults to `30s`.
       schema:
         $ref: '../schemas/_common.yaml#/components/schemas/Duration'
       style: form
