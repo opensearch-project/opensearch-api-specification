@@ -27,6 +27,18 @@ prologues:
           properties:
             genre:
               type: keyword
+  - path: /films_hidden
+    method: PUT
+    request:
+      payload:
+        settings:
+          number_of_shards: 1
+          number_of_replicas: 0
+          hidden: true
+        mappings:
+          properties:
+            genre:
+              type: keyword
   - path: /_bulk
     method: POST
     parameters:
@@ -46,6 +58,8 @@ prologues:
         - {genre: Animation, released: 2001-05-18}
         - {create: {_index: films_archive, _id: '1'}}
         - {genre: Western}
+        - {create: {_index: films_hidden, _id: '1'}}
+        - {genre: Musical}
   - path: /films_archive/_close
     method: POST
 epilogues:
@@ -53,6 +67,9 @@ epilogues:
     method: DELETE
     status: [200, 404]
   - path: /films_archive
+    method: DELETE
+    status: [200, 404]
+  - path: /films_hidden
     method: DELETE
     status: [200, 404]
 chapters:
@@ -226,15 +243,14 @@ chapters:
           - documentary
         complete: true
 
-  - synopsis: Accept `closed` in `expand_wildcards` when `ignore_unavailable` skips closed indexes.
+  - synopsis: Include hidden indexes in a wildcard pattern with `expand_wildcards`.
     path: /{index}/_terms_enum
     method: POST
     parameters:
       index: films*
       expand_wildcards:
-        - closed
+        - hidden
         - open
-      ignore_unavailable: true
     request:
       payload:
         field: genre
@@ -242,8 +258,8 @@ chapters:
       status: 200
       payload:
         _shards:
-          total: 1
-          successful: 1
+          total: 2
+          successful: 2
           skipped: 0
           failed: 0
         terms:
@@ -251,6 +267,7 @@ chapters:
           - Comedy
           - Documentary
           - Drama
+          - Musical
           - documentary
         complete: true
 
