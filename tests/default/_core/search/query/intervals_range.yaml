@@ -124,3 +124,32 @@ chapters:
         hits:
           total:
             value: 3
+
+  - synopsis: Search with the range rule inside an ordered all_of.
+    path: /{index}/_search
+    parameters:
+      index: filings
+    method: POST
+    request:
+      payload:
+        query:
+          intervals:
+            body:
+              all_of:
+                ordered: true
+                max_gaps: 0
+                intervals:
+                  - match:
+                      query: fiscal year
+                      ordered: true
+                      max_gaps: 0
+                  - range:
+                      gte: '2019'
+                      lte: '2023'
+    response:
+      status: 200
+      payload:
+        timed_out: false
+        hits:
+          total:
+            value: 3
