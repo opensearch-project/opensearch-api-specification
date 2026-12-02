@@ -13,6 +13,8 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Fixed `cluster.describe_settings` to declare a `400` error response ([#1361](https://github.com/opensearch-project/opensearch-api-specification/pull/1361))
 - Fixed `ScoreNormalizationTechnique` to include `z_score`, supported by the normalization processor since OpenSearch 3.0 ([#1364](https://github.com/opensearch-project/opensearch-api-specification/pull/1364))
 - Fixed `search_pipeline` in `SearchRequestBody` to accept either a pipeline name (string) or an inline pipeline definition (`SearchPipelineStructure` object) ([#1091](https://github.com/opensearch-project/opensearch-api-specification/pull/1091))
+- Fixed `CompositeDateHistogramAggregationSource` to include the deprecated `interval` parameter, which the server still accepts ([#1367](https://github.com/opensearch-project/opensearch-api-specification/pull/1367))
+- Fixed `CompositeBucket` to validate the object-valued `key` of composite aggregation buckets instead of rejecting it as a sub-aggregation ([#1367](https://github.com/opensearch-project/opensearch-api-specification/pull/1367))
 
 ### Added
 - Added the experimental index tiering APIs: hot to warm (`POST /{index}/_tier/warm`, OpenSearch 2.16), warm to hot (`POST /{index}/_tier/hot`), cancel (`POST /_tier/_cancel/{index}`), and get and list tiering status (`GET /{index}/_tier`, `GET /_tier/all`), all OpenSearch 3.7, with multi-node `tiering` and `tiering_legacy` test suites ([#368](https://github.com/opensearch-project/opensearch-api-specification/pull/368))
