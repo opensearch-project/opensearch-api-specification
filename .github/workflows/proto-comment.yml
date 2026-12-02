@@ -7,6 +7,11 @@ on:
     types:
       - completed
 
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
 jobs:
   comment:
     runs-on: ubuntu-latest
@@ -22,6 +27,10 @@ jobs:
             .github
 
       - name: Download Proto Comment Payload
+        id: download
+        # The report job in Proto Compatibility Check is currently disabled, so
+        # no payload may exist. Skip commenting instead of failing.
+        continue-on-error: true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -29,6 +38,7 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
 
       - name: Parse Payload
+        if: steps.download.outcome == 'success'
         shell: bash -eo pipefail {0}
         run: |
           PR_NUMBER=$(jq -r '.pr_number' ./proto-comment-payload.json)
@@ -51,6 +61,7 @@ jobs:
           echo "EOF" >> $GITHUB_ENV
 
       - name: Find Existing Comment
+        if: steps.download.outcome == 'success'
         uses: peter-evans/find-comment@b30e6a3c0ed37e7c023ccd3f1db5c6c0b0c23aad # v4.0.0
         id: fc
         with:
@@ -59,6 +70,7 @@ jobs:
           body-includes: Proto Compatibility Report
 
       - name: Create or Update Comment
+        if: steps.download.outcome == 'success'
         uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
         with:
           comment-id: ${{ steps.fc.outputs.comment-id }}
