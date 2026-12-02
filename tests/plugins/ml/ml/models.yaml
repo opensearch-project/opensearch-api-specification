@@ -57,6 +57,13 @@ prologues:
     output:
       connector_id: payload.connector_id
 epilogues:
+  # Below 3.7 the model chapter is skipped, the id is unresolved and the delete returns 404.
+  # The model must go before its connector, which ml-commons refuses to delete while in use.
+  - path: /_plugins/_ml/models/{model_id}
+    method: DELETE
+    status: [200, 404]
+    parameters:
+      model_id: ${register_model_with_provisioned_by.provisioned_model_id}
   - path: /_plugins/_ml/connectors/{connector_id}
     method: DELETE
     status: [200, 404]
@@ -86,9 +93,6 @@ chapters:
       status: 200
   # The prebuilt-model registration path in ml-commons rebuilds the register input from the
   # downloaded model config and drops provisioned_by, so a remote model is used here instead.
-  # Only registration is asserted: a remote model's GET response also returns description and
-  # connector_id, which the Model schema does not yet declare. Round-trip persistence of
-  # provisioned_by is covered by the connector and agent stories.
   - synopsis: Register a remote model with the provisioned_by field.
     version: '>= 3.7'
     warnings:
@@ -107,14 +111,16 @@ chapters:
       status: 200
     output:
       provisioned_model_id: payload.model_id
-  - synopsis: Delete the remote model registered with provisioned_by.
+  - synopsis: Get the remote model and verify the provisioned_by field.
     version: '>= 3.7'
     path: /_plugins/_ml/models/{model_id}
-    method: DELETE
+    method: GET
     parameters:
       model_id: ${register_model_with_provisioned_by.provisioned_model_id}
     response:
       status: 200
+      payload:
+        provisioned_by: flow-framework
   - synopsis: Update model.
     path: /_plugins/_ml/models/{model_id}
     method: PUT
