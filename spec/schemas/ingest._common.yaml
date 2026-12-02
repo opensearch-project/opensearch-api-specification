@@ -701,13 +701,13 @@ components:
     UriPartsProcessor:
       description: |-
         Parses a URI and writes its parts to `target_field`: `original`, `scheme`, `domain`, `port`, `path`, `extension`, `query`, `fragment`, `user_info`, `username` and `password`.
-        A part that is absent or empty is omitted. `path`, `query`, `fragment`, `user_info`, `username` and `password` are not percent-decoded.
+        A part that is absent or empty is omitted. `port` is an integer, every other part is a string, and for an IPv6 host `domain` keeps its brackets. `path`, `query`, `fragment`, `user_info`, `username` and `password` are not percent-decoded.
       allOf:
         - $ref: '#/components/schemas/ProcessorBase'
         - type: object
           properties:
             field:
-              description: The field that contains the URI. The processor fails if the value is empty, is not a valid URI, or is an opaque URI such as `mailto:`.
+              description: The field that contains the URI. The processor fails if the field is missing or `null` (unless `ignore_missing` is `true`), or if the value is not a string, is empty, is not a valid URI, is an opaque URI such as `mailto:`, or has a port above 65535.
               $ref: '_common.yaml#/components/schemas/Field'
             ignore_missing:
               description: If `true` and `field` does not exist or is `null`, the processor quietly exits without modifying the document.
