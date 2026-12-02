@@ -2,6 +2,10 @@ $schema: ../../../../json_schemas/test_story.schema.yaml
 
 description: Test the terminate ingest processor.
 version: '>= 3.11'
+warnings:
+  # A processor-focused story: it exercises several /_ingest/pipeline operations.
+  invalid-path-detected: false
+  multiple-paths-detected: false
 epilogues:
   - path: /_ingest/pipeline/terminate_pipeline
     method: DELETE
@@ -30,6 +34,28 @@ chapters:
       status: 200
       payload:
         acknowledged: true
+
+  - synopsis: Get the pipeline, which returns the terminate processor as it was stored.
+    path: /_ingest/pipeline/{id}
+    method: GET
+    parameters:
+      id: terminate_pipeline
+    response:
+      status: 200
+      payload:
+        terminate_pipeline:
+          description: A pipeline that stops when a document asks for it.
+          processors:
+            - set:
+                field: stage
+                value: first
+            - terminate:
+                if: ctx.stop == true
+                tag: stop-here
+                description: Stop when the document asks for it.
+            - set:
+                field: stage
+                value: last
 
   - synopsis: Simulate the pipeline, which skips the processors after terminate when its condition matches.
     path: /_ingest/pipeline/{id}/_simulate
