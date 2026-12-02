@@ -30,6 +30,8 @@ export default class CoverageCalculator {
           .map(([path, path_item]): [string, Set<OpenAPIV3_1.HttpMethods>] => {
             // Sanitize path params to ignore naming of params in route templates
             path = path.replaceAll(/\{[^}]+}/g, '{}')
+            // Some handlers register routes without a leading slash (e.g. `_rules/{featureType}/`)
+            if (!path.startsWith('/')) path = `/${path}`
             if (path_item == null) return [path, new Set()]
             return [path, new Set(HTTP_METHODS.filter(method => path_item[method] != null))]
           })
