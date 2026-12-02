@@ -6,4 +6,4 @@ FROM ${OPENSEARCH_DOCKER_HUB_PROJECT}/opensearch:${OPENSEARCH_VERSION}${OPENSEAR
 RUN ./bin/opensearch-plugin install -b analysis-icu
 RUN ./bin/opensearch-plugin install -b analysis-phonenumber
 # Hyphenation patterns for the hyphenation_decompounder token filter, from OpenSearch's analysis-common tests.
-COPY --chown=1000:1000 da_UTF8.xml /usr/share/opensearch/config/da_UTF8.xml
+COPY --chown=1000:1000 .data/da_UTF8.xml /usr/share/opensearch/config/da_UTF8.xml
