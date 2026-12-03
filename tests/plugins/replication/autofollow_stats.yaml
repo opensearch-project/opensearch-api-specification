@@ -58,12 +58,23 @@ epilogues:
         leader_alias: leader-cluster
         name: movies
     status: [200, 404]
+  # The repeated _stop and DELETE handle a write block re-added after the first _stop; see autofollow.yaml.
   - path: /_plugins/_replication/{index}/_stop
     method: POST
-    parameters: 
+    parameters:
       index: movies-names
     request:
       payload: {}
+  - path: /movies-names
+    method: DELETE
+    status: [200, 403, 404]
+  - path: /_plugins/_replication/{index}/_stop
+    method: POST
+    parameters:
+      index: movies-names
+    request:
+      payload: {}
+    status: [200, 400]
   - path: /movies-names
     method: DELETE
     status: [200, 404]

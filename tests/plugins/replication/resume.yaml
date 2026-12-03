@@ -43,12 +43,23 @@ prologues:
     request:
       payload: {}
 epilogues:
+  # The repeated _stop and DELETE handle a write block re-added after the first _stop; see autofollow.yaml.
   - path: /_plugins/_replication/{index}/_stop
     method: POST
-    parameters: 
+    parameters:
       index: music-names
     request:
       payload: {}
+  - path: /music-names
+    method: DELETE
+    status: [200, 403, 404]
+  - path: /_plugins/_replication/{index}/_stop
+    method: POST
+    parameters:
+      index: music-names
+    request:
+      payload: {}
+    status: [200, 400]
   - path: /music-names
     method: DELETE
     status: [200, 404]
