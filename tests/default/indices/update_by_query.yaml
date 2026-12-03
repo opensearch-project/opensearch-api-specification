@@ -28,6 +28,31 @@ chapters:
       status: 200
       payload:
         updated: 2
+  - synopsis: Update documents in the index (source filtering removes the excluded field).
+    path: /{index}/_update_by_query
+    method: POST
+    parameters:
+      index: books
+      _source_excludes: [author]
+      refresh: true
+    response:
+      status: 200
+      payload:
+        updated: 2
+  - synopsis: Update documents in the index that have the excluded field (none are left).
+    path: /{index}/_update_by_query
+    method: POST
+    parameters:
+      index: books
+    request:
+      payload:
+        query:
+          exists:
+            field: author
+    response:
+      status: 200
+      payload:
+        total: 0
   - synopsis: Update documents in the index (full query term, script).
     path: /{index}/_update_by_query
     method: POST
