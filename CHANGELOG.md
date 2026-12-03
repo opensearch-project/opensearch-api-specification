@@ -89,6 +89,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Added the `index`, `index_uuid`, `shard`, `resource.id`, `resource.type`, `processor_type`, `processor_tag`, and `property_name` exception metadata properties to `ErrorCause`, and the `400` response to `ingest.put_pipeline` ([#1109](https://github.com/opensearch-project/opensearch-api-specification/pull/1109))
 - Added the `native_memory` and `native_memory_usage_tracker` fields to `nodes.stats`, `x-version-added` to `native_memory_utilization_percent` and `global_native_memory_usage`, and the `native_allocator`, `native_memory`, and `remote_store` values to the `nodes.stats` `metric` enum ([#1145](https://github.com/opensearch-project/opensearch-api-specification/pull/1145))
 - Added `x-non-exhaustive` vendor extension to mark plugin-extensible union types (`Property`, `Analyzer`, `TokenizerDefinition`, `TokenFilterDefinition`, `CharFilterDefinition`, `QueryContainer`, `SpanQuery`, `AggregationContainer`, `Aggregate`, `ProcessorContainer`, `FieldSuggester`) ([#1182](https://github.com/opensearch-project/opensearch-api-specification/pull/1182))
+- Added `no_overlapping_matches` and `no_sub_matches` to `HyphenationDecompounderTokenFilter` ([#1029](https://github.com/opensearch-project/opensearch-api-specification/pull/1029))
 
 ### Deprecated
 - Marked the plural `_aliases` URL forms of `put_alias` and `delete_alias` as deprecated; the singular `_alias` form is the canonical path ([#1131](https://github.com/opensearch-project/opensearch-api-specification/pull/1131))
