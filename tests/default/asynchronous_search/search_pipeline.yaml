@@ -1,0 +1,111 @@
+$schema: ../../../json_schemas/test_story.schema.yaml
+
+# Asynchronous search accepts a stored pipeline name but does not apply it, because
+# SearchRequest's copy constructor drops the name. The stored-name chapter checks only
+# that the request is accepted; the inline chapters check the pipeline's effect.
+description: Test asynchronous search with a search pipeline in the request body, by name or inline.
+warnings:
+  invalid-path-detected: false
+version: '>= 2.9'
+prologues:
+  - path: /_bulk
+    method: POST
+    parameters:
+      refresh: true
+    request:
+      content_type: application/x-ndjson
+      payload:
+        - {create: {_index: books, _id: book1}}
+        - {author: Harper Lee, title: To Kill a Mockingbird, year: 1960}
+        - {create: {_index: books, _id: book2}}
+        - {author: F. Scott Fitzgerald, title: The Great Gatsby, year: 1925}
+  - path: /_search/pipeline/async_search_pipeline_test
+    method: PUT
+    request:
+      payload:
+        description: Filter pipeline for the asynchronous search pipeline test
+        request_processors:
+          - filter_query:
+              query:
+                range:
+                  year:
+                    lte: 1950
+    response:
+      status: 200
+      payload:
+        acknowledged: true
+epilogues:
+  - path: /_search/pipeline/async_search_pipeline_test
+    method: DELETE
+    status: [200, 404]
+  - path: /books
+    method: DELETE
+    status: [200, 404]
+chapters:
+  - synopsis: Run an asynchronous search with a stored search_pipeline name in the request body.
+    version: '>= 2.18'
+    path: /_plugins/_asynchronous_search
+    method: POST
+    parameters:
+      index: books
+      wait_for_completion_timeout: 30s
+    request:
+      payload:
+        query:
+          match_all: {}
+        search_pipeline: async_search_pipeline_test
+    response:
+      status: 200
+  - synopsis: Run an asynchronous search with an inline search_pipeline definition in the request body.
+    path: /_plugins/_asynchronous_search
+    method: POST
+    parameters:
+      index: books
+      wait_for_completion_timeout: 30s
+    request:
+      payload:
+        query:
+          match_all: {}
+        search_pipeline:
+          request_processors:
+            - filter_query:
+                query:
+                  range:
+                    year:
+                      lte: 1950
+    response:
+      status: 200
+      payload:
+        response:
+          hits:
+            total:
+              value: 1
+  - synopsis: Run an asynchronous search with verbose_pipeline enabled on an inline search pipeline.
+    version: '>= 3.0'
+    path: /_plugins/_asynchronous_search
+    method: POST
+    parameters:
+      index: books
+      wait_for_completion_timeout: 30s
+    request:
+      payload:
+        query:
+          match_all: {}
+        search_pipeline:
+          request_processors:
+            - filter_query:
+                query:
+                  range:
+                    year:
+                      lte: 1950
+        verbose_pipeline: true
+    response:
+      status: 200
+      payload:
+        response:
+          hits:
+            total:
+              value: 1
+          processor_results:
+            - processor_name: filter_query
+              status: success
