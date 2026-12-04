@@ -1,0 +1,57 @@
+$schema: ../../../../json_schemas/test_story.schema.yaml
+
+description: Test getting an index with tokenizers defined with only their type.
+prologues:
+  - path: /{index}
+    method: PUT
+    parameters:
+      index: tokenized
+    request:
+      payload:
+        settings:
+          analysis:
+            tokenizer:
+              char_group_tokenizer:
+                type: char_group
+              edge_ngram_tokenizer:
+                type: edge_ngram
+              icu_tokenizer:
+                type: icu_tokenizer
+              keyword_tokenizer:
+                type: keyword
+              ngram_tokenizer:
+                type: ngram
+              path_hierarchy_tokenizer:
+                type: path_hierarchy
+epilogues:
+  - path: /{index}
+    method: DELETE
+    parameters:
+      index: tokenized
+    status: [200, 404]
+chapters:
+  - synopsis: Get an index with type-only tokenizers.
+    path: /{index}
+    method: GET
+    parameters:
+      index: tokenized
+    response:
+      status: 200
+      payload:
+        tokenized:
+          settings:
+            index:
+              analysis:
+                tokenizer:
+                  char_group_tokenizer:
+                    type: char_group
+                  edge_ngram_tokenizer:
+                    type: edge_ngram
+                  icu_tokenizer:
+                    type: icu_tokenizer
+                  keyword_tokenizer:
+                    type: keyword
+                  ngram_tokenizer:
+                    type: ngram
+                  path_hierarchy_tokenizer:
+                    type: path_hierarchy
