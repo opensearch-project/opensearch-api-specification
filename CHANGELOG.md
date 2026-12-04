@@ -97,6 +97,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Deprecated `Hit.ignored_field_values` as an Elasticsearch-only field not present in OpenSearch server responses ([#1113](https://github.com/opensearch-project/opensearch-api-specification/pull/1113))
 
 ### Removed
+- Marked the Generate User Token API and its legacy alias as removed in OpenSearch 3.11 ([Security #6783](https://github.com/opensearch-project/security/pull/6783)).
 - Removed `x-distributions-excluded` annotations from spec YAML files and distribution filtering from `OpenApiVersionExtractor`; distribution-specific filtering is now handled by OpenAPI Overlays ([#1219](https://github.com/opensearch-project/opensearch-api-specification/pull/1219))
 - Removed OpenSearch 2.0.0 from CI test matrix; incompatible with modern GitHub Actions runners due to JDK cgroup v2 crash ([#1189](https://github.com/opensearch-project/opensearch-api-specification/pull/1189))
 - Remove unused cardinality aggregation execution hints - save_memory_heuristic/save_time_heuristic/segment_ordinals ([#970](https://github.com/opensearch-project/opensearch-api-specification/pull/970))
