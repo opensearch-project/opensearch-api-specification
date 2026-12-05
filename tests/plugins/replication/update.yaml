@@ -35,12 +35,23 @@ prologues:
           leader_cluster_role: all_access
           follower_cluster_role: all_access
 epilogues:
+  # The repeated _stop and DELETE handle a write block re-added after the first _stop; see autofollow.yaml.
   - path: /_plugins/_replication/{index}/_stop
     method: POST
-    parameters: 
+    parameters:
       index: books-names
     request:
       payload: {}
+  - path: /books-names
+    method: DELETE
+    status: [200, 403, 404]
+  - path: /_plugins/_replication/{index}/_stop
+    method: POST
+    parameters:
+      index: books-names
+    request:
+      payload: {}
+    status: [200, 400]
   - path: /books-names
     method: DELETE
     status: [200, 404]

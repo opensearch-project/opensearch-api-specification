@@ -41,12 +41,24 @@ prologues:
           leader_cluster_role: all_access
           follower_cluster_role: all_access
 epilogues:
+  # A replication task still finishing its restore can re-add the follower's write block
+  # after the first _stop. The 403 is tolerated, and a second _stop clears the block.
   - path: /_plugins/_replication/{index}/_stop
     method: POST
-    parameters: 
+    parameters:
       index: movies-names
     request:
       payload: {}
+  - path: /movies-names
+    method: DELETE
+    status: [200, 403, 404]
+  - path: /_plugins/_replication/{index}/_stop
+    method: POST
+    parameters:
+      index: movies-names
+    request:
+      payload: {}
+    status: [200, 400]
   - path: /movies-names
     method: DELETE
     status: [200, 404]
