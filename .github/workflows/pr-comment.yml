@@ -8,6 +8,11 @@ on:
     types:
       - completed
 
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
 jobs:
   comment:
     runs-on: ubuntu-latest
@@ -36,7 +41,13 @@ jobs:
           COMMENT_IDENTIFIER=$(jq -r '.comment_identifier' ./pr-comment.json)
           TEMPLATE_NAME=$(jq -r '.template_name' ./pr-comment.json)
           TEMPLATE_DATA=$(jq -c '.template_data' ./pr-comment.json)
-          
+
+          # The artifact comes from a pull_request run, so its contents are
+          # untrusted. Validate before writing anything to $GITHUB_ENV.
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || { echo "invalid pr_number"; exit 1; }
+          [[ "$TEMPLATE_NAME" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "invalid template_name"; exit 1; }
+          [[ "$COMMENT_IDENTIFIER" != *$'\n'* && "$COMMENT_IDENTIFIER" =~ ^[A-Za-z0-9_./#\ -]+$ ]] || { echo "invalid comment_identifier"; exit 1; }
+
           vars=(
             PR_NUMBER
             COMMENT_IDENTIFIER
