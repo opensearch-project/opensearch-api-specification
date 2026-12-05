@@ -13,6 +13,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Fixed `cluster.describe_settings` to declare a `400` error response ([#1361](https://github.com/opensearch-project/opensearch-api-specification/pull/1361))
 - Fixed `ScoreNormalizationTechnique` to include `z_score`, supported by the normalization processor since OpenSearch 3.0 ([#1364](https://github.com/opensearch-project/opensearch-api-specification/pull/1364))
 - Fixed `search_pipeline` in `SearchRequestBody` to accept either a pipeline name (string) or an inline pipeline definition (`SearchPipelineStructure` object) ([#1091](https://github.com/opensearch-project/opensearch-api-specification/pull/1091))
+- Introduced `IndexRoutingAllocationBase` as a parent one for `IndexRoutingAllocation` and `NodeInfoSettingsClusterRoutingAllocation` ([#1370](https://github.com/opensearch-project/opensearch-api-specification/pull/1370))
 - Fixed tokenizer schemas that marked optional parameters as required, so a tokenizer defined with only its `type` now validates: `char_group`, `edge_ngram`, `icu_tokenizer`, `keyword`, `kuromoji_tokenizer`, `ngram` and `path_hierarchy` ([#1014](https://github.com/opensearch-project/opensearch-api-specification/pull/1014))
 
 ### Added
