@@ -1,6 +1,6 @@
 $schema: ../../../../../json_schemas/test_story.schema.yaml
 
-description: Test that `*_as_string` fields of stats, extended_stats and weighted_avg aggregations accept the booleans and numbers the server writes for boolean and unsigned_long fields.
+description: Test that `*_as_string` fields of stats, extended_stats, weighted_avg, range, date_range, significant_terms and variable_width_histogram aggregations accept the booleans and numbers the server writes for boolean and unsigned_long fields.
 version: '>= 2.8'
 warnings:
   invalid-path-detected: false
@@ -93,6 +93,117 @@ chapters:
         aggregations:
           count_weighted_avg:
             value_as_string: true
+  - synopsis: Range aggregation on a boolean field.
+    path: /{index}/_search
+    parameters:
+      index: as_string_values
+    method: POST
+    request:
+      payload:
+        size: 0
+        aggregations:
+          active_range:
+            range:
+              field: active
+              ranges:
+                - {to: 1}
+                - {from: 1}
+    response:
+      status: 200
+      payload:
+        aggregations:
+          active_range:
+            buckets:
+              - to_as_string: true
+              - from_as_string: true
+  - synopsis: Range aggregation on an unsigned_long field.
+    path: /{index}/_search
+    parameters:
+      index: as_string_values
+    method: POST
+    request:
+      payload:
+        size: 0
+        aggregations:
+          count_range:
+            range:
+              field: count
+              ranges:
+                - {to: 5}
+                - {from: 5}
+    response:
+      status: 200
+      payload:
+        aggregations:
+          count_range:
+            buckets:
+              - to_as_string: 5
+              - from_as_string: 5
+  - synopsis: Date range aggregation on a boolean field.
+    path: /{index}/_search
+    parameters:
+      index: as_string_values
+    method: POST
+    request:
+      payload:
+        size: 0
+        aggregations:
+          active_date_range:
+            date_range:
+              field: active
+              ranges:
+                - {from: 'false'}
+    response:
+      status: 200
+      payload:
+        aggregations:
+          active_date_range:
+            buckets:
+              - from_as_string: false
+  - synopsis: Significant terms aggregation on a boolean field.
+    path: /{index}/_search
+    parameters:
+      index: as_string_values
+    method: POST
+    request:
+      payload:
+        size: 0
+        query:
+          term:
+            active: true
+        aggregations:
+          active_significant_terms:
+            significant_terms:
+              field: active
+              min_doc_count: 1
+    response:
+      status: 200
+      payload:
+        aggregations:
+          active_significant_terms:
+            buckets:
+              - key_as_string: true
+  - synopsis: Variable width histogram aggregation on an unsigned_long field.
+    path: /{index}/_search
+    parameters:
+      index: as_string_values
+    method: POST
+    request:
+      payload:
+        size: 0
+        aggregations:
+          count_variable_width_histogram:
+            variable_width_histogram:
+              field: count
+              buckets: 2
+    response:
+      status: 200
+      payload:
+        aggregations:
+          count_variable_width_histogram:
+            buckets:
+              - min_as_string: 3
+              - max_as_string: 12
 epilogues:
   - path: /as_string_values
     method: DELETE

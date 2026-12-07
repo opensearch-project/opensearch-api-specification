@@ -490,6 +490,7 @@ components:
           required:
             - buckets
     HistogramBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -501,14 +502,15 @@ components:
               format: double
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     MultiBucketBase:
       type: object
       properties:
         doc_count:
           type: integer
           format: int64
-      additionalProperties:
-        $ref: '#/components/schemas/Aggregate'
       required:
         - doc_count
     DateHistogramAggregate:
@@ -532,6 +534,7 @@ components:
           required:
             - buckets
     DateHistogramBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -542,6 +545,9 @@ components:
               $ref: '_common.yaml#/components/schemas/EpochTimeUnitMillis'
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     AutoDateHistogramAggregate:
       allOf:
         - $ref: '#/components/schemas/MultiBucketAggregateBaseDateHistogramBucket'
@@ -591,6 +597,7 @@ components:
           required:
             - buckets
     VariableWidthHistogramBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -614,6 +621,9 @@ components:
             - key
             - max
             - min
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     StringTermsAggregate:
       description: Result of a `terms` aggregation when the field is a string.
       allOf:
@@ -642,6 +652,7 @@ components:
               type: integer
               format: int64
     StringTermsBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/TermsBucketBase'
         - type: object
@@ -650,6 +661,9 @@ components:
               type: string
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     TermsBucketBase:
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
@@ -676,6 +690,7 @@ components:
           required:
             - buckets
     LongTermsBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/TermsBucketBase'
         - type: object
@@ -686,6 +701,9 @@ components:
               type: string
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     LongTermsBucketKey:
       oneOf:
         - title: signed
@@ -710,6 +728,7 @@ components:
           required:
             - buckets
     DoubleTermsBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/TermsBucketBase'
         - type: object
@@ -721,6 +740,9 @@ components:
               type: string
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     UnsignedLongTermsAggregate:
       description: |-
         Result of a `terms` aggregation when the field is an `unsigned_long` (64-bit unsigned integer).
@@ -750,6 +772,7 @@ components:
         provides only 53 bits of integer precision), the key is represented as `type: number` in the
         OpenAPI spec. For protocol buffer definitions, this is manually overridden to `uint64` to
         preserve the full 64-bit unsigned integer range in binary encoding.
+      type: object
       allOf:
         - $ref: '#/components/schemas/TermsBucketBase'
         - type: object
@@ -767,6 +790,9 @@ components:
               description: String representation of the key. Only present when a custom `format` parameter is specified in the aggregation request.
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     UnmappedTermsAggregate:
       description: Result of a `terms` aggregation when the field is unmapped. `buckets` is always empty.
       allOf:
@@ -779,6 +805,7 @@ components:
           properties:
             buckets:
               type: array
+              maxItems: 0
               items:
                 $ref: '_common.yaml#/components/schemas/Void'
           required:
@@ -793,9 +820,11 @@ components:
                 - $ref: '#/components/schemas/Buckets'
                 - oneOf:
                     - type: object
+                      maxProperties: 0
                       additionalProperties:
                         $ref: '_common.yaml#/components/schemas/Void'
                     - type: array
+                      maxItems: 0
                       items:
                         $ref: '_common.yaml#/components/schemas/Void'
     LongRareTermsAggregate:
@@ -819,6 +848,7 @@ components:
                       items:
                         $ref: '#/components/schemas/LongRareTermsBucket'
     LongRareTermsBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -830,6 +860,9 @@ components:
               type: string
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     StringRareTermsAggregate:
       description: Result of the `rare_terms` aggregation when the field is a string.
       allOf:
@@ -851,6 +884,7 @@ components:
                       items:
                         $ref: '#/components/schemas/StringRareTermsBucket'
     StringRareTermsBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -859,6 +893,9 @@ components:
               type: string
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     UnmappedRareTermsAggregate:
       description: Result of a `rare_terms` aggregation when the field is unmapped. `buckets` is always empty.
       allOf:
@@ -883,6 +920,7 @@ components:
                       items:
                         $ref: '#/components/schemas/MultiTermsBucket'
     MultiTermsBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -898,6 +936,9 @@ components:
               format: int64
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     MissingAggregate:
       allOf:
         - $ref: '#/components/schemas/SingleBucketAggregateBase'
@@ -965,6 +1006,7 @@ components:
           required:
             - buckets
     GeoHashGridBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -973,6 +1015,9 @@ components:
               $ref: '_common.yaml#/components/schemas/GeoHash'
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     GeoTileGridAggregate:
       allOf:
         - $ref: '#/components/schemas/MultiBucketAggregateBaseGeoTileGridBucket'
@@ -994,6 +1039,7 @@ components:
           required:
             - buckets
     GeoTileGridBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -1002,6 +1048,9 @@ components:
               $ref: '_common.yaml#/components/schemas/GeoTile'
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     RangeAggregate:
       allOf:
         - $ref: '#/components/schemas/RangeAggregateBase'
@@ -1027,6 +1076,7 @@ components:
           required:
             - buckets
     RangeBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -1044,6 +1094,9 @@ components:
             key:
               description: The bucket key. Present if the aggregation is not keyed.
               type: string
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     DateRangeAggregate:
       allOf:
         - $ref: '#/components/schemas/RangeAggregateBase'
@@ -1071,6 +1124,7 @@ components:
           required:
             - buckets
     IpRangeBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -1081,6 +1135,9 @@ components:
               type: string
             to:
               type: string
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     FiltersAggregate:
       allOf:
         - $ref: '#/components/schemas/MultiBucketAggregateBaseFiltersBucket'
@@ -1102,9 +1159,13 @@ components:
           required:
             - buckets
     FiltersBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     AdjacencyMatrixAggregate:
       allOf:
         - $ref: '#/components/schemas/MultiBucketAggregateBaseAdjacencyMatrixBucket'
@@ -1128,6 +1189,7 @@ components:
           required:
             - buckets
     AdjacencyMatrixBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -1136,6 +1198,9 @@ components:
               type: string
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     SignificantLongTermsAggregate:
       allOf:
         - $ref: '#/components/schemas/SignificantTermsAggregateBaseSignificantLongTermsBucket'
@@ -1166,6 +1231,7 @@ components:
               type: integer
               format: int64
     SignificantLongTermsBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/SignificantTermsBucketBase'
         - type: object
@@ -1177,6 +1243,9 @@ components:
               $ref: '_common.yaml#/components/schemas/FieldValue'
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     SignificantTermsBucketBase:
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
@@ -1210,6 +1279,7 @@ components:
                       items:
                         $ref: '#/components/schemas/SignificantStringTermsBucket'
     SignificantStringTermsBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/SignificantTermsBucketBase'
         - type: object
@@ -1218,6 +1288,9 @@ components:
               type: string
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     UnmappedSignificantTermsAggregate:
       allOf:
         - $ref: '#/components/schemas/SignificantTermsAggregateBaseVoid'
@@ -1231,9 +1304,11 @@ components:
                 - $ref: '#/components/schemas/Buckets'
                 - oneOf:
                     - type: object
+                      maxProperties: 0
                       additionalProperties:
                         $ref: '_common.yaml#/components/schemas/Void'
                     - type: array
+                      maxItems: 0
                       items:
                         $ref: '_common.yaml#/components/schemas/Void'
     CompositeAggregate:
@@ -1265,6 +1340,7 @@ components:
           required:
             - buckets
     CompositeBucket:
+      type: object
       allOf:
         - $ref: '#/components/schemas/MultiBucketBase'
         - type: object
@@ -1273,6 +1349,9 @@ components:
               $ref: '#/components/schemas/CompositeAggregateKey'
           required:
             - key
+      unevaluatedProperties:
+        title: aggregations
+        $ref: '#/components/schemas/Aggregate'
     ScriptedMetricAggregate:
       allOf:
         - $ref: '#/components/schemas/AggregateBase'

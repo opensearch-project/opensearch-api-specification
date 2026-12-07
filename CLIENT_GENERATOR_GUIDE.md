@@ -140,7 +140,22 @@ Apply these rules before merging or classifying anything.
   ```
 
 - **N3, resolve branches before classifying.** Before deciding what kind of union a `oneOf`/`anyOf` is (see [Classifying Unions](#classifying-unions)), resolve each branch: follow `$ref`, then apply N1, N2 and the merge rules. Classify the resolved branch, not its raw form. For example, most branches of `AggregationContainer` are a `$ref` to an `allOf` such as `AutoDateHistogramAggregation: allOf: [BucketAggregationBase, {properties: {auto_date_histogram: …}, required: [auto_date_histogram]}]`. Resolved, each branch still has exactly one required key.
-- **N4, annotations.** `title`, `description`, `x-version-added`, `x-version-deprecated`, `unevaluatedProperties` and similar annotations do not change the shape of a type.
+- **N4, annotations.** `title`, `description`, `x-version-added`, `x-version-deprecated`, `unevaluatedProperties: true` or `false`, and similar annotations do not change the shape of a type.
+- **N5, keys no member declares.** An `unevaluatedProperties` whose value is a schema types every key that no `allOf` member declares, like `additionalProperties` does for a single object. Generators MUST read it as a map of that schema, keyed by those undeclared names, next to the properties the members merge to (M1). It applies to the whole `allOf`, so it stays next to the `allOf`. N1 does not move it into a member: inside a member it would also type the properties the other members declare. The spec uses it for sub-aggregation results: every bucket schema, and `SingleBucketAggregateBase`, keys them by their request name with `unevaluatedProperties: {$ref: Aggregate}`, because an `additionalProperties` in one `allOf` member can't see the properties declared in the others.
+
+  ```yaml
+  # _common.aggregations.yaml, StringTermsBucket: key and doc_count, plus sub-aggregations by name
+  StringTermsBucket:
+    type: object
+    allOf:
+      - $ref: '#/components/schemas/TermsBucketBase'
+      - type: object
+        properties: { key: { type: string } }
+        required: [key]
+    unevaluatedProperties:
+      title: aggregations
+      $ref: '#/components/schemas/Aggregate'
+  ```
 
 ### Merging allOf
 - **M1, properties.** The properties of an `allOf` are the union of its members' properties. A `$ref` member MAY be emitted as a base type, interface or embedded struct, but its properties count as present.
@@ -168,7 +183,7 @@ For U6, the generator MUST report the schema at generation time. It MAY fall bac
 ### What the Published Spec Does for You
 The bundled spec (`opensearch-openapi.yaml`, built by `npm run merge`) applies part of these rules once, so that every generator gets the same answers.
 
-- **N1 is already applied.** Properties, `required`, `additionalProperties` and `patternProperties` declared next to `allOf`/`oneOf`/`anyOf` are moved into an `allOf` member, together with any `discriminator` of a moved `oneOf`. The member says `type: object` only if the schema does. The rewrite is lossless. Generators still MUST read `allOf: [object, union, …]` correctly, because that is the canonical form.
+- **N1 is already applied.** Properties, `required`, `additionalProperties` and `patternProperties` declared next to `allOf`/`oneOf`/`anyOf` are moved into an `allOf` member, together with any `discriminator` of a moved `oneOf`. The member says `type: object` only if the schema does. The rewrite is lossless. Generators still MUST read `allOf: [object, union, …]` correctly, because that is the canonical form. A schema-valued `unevaluatedProperties` is not moved (N5), so it stays next to the `allOf`.
 - **Unions are labeled.** Every `oneOf`/`anyOf` that matches one of the classes above carries `x-union-kind`, set to `tagged` (U1), `container` (U2), `presence` (U3), `titled` (U4), `scalar` (U5), `one-or-many` (U5a), `keyed-or-list` (U5b) or `shorthand` (U5c). Branches are resolved before classifying (N3). Unclassified unions (U6) have no label, and the merge reports them.
 - **Containers list their variant keys.** A `container` also carries `x-variant-keys`: the property that selects each branch, in branch order.
 
@@ -213,4 +228,4 @@ export type MetricAggregationBase = { missing?: FieldValue } & ({ field?: Field 
 A generator that flattens unions (M4) can meet Level 1 without meeting Level 2.
 
 ### Testing a Generator
-Generators SHOULD have tests that render each shape in this section from a small spec and check the result: at least N1 (`TermsLookup`), N2 with an `anyOf` member (`MetricAggregationBase`), N2 with two union members, U2 (`AggregationContainer`, including a `$ref` branch), and an M3 conflict. Running the tests against the bundled spec in CI, before generated code is published, catches spec changes that introduce a new shape.
+Generators SHOULD have tests that render each shape in this section from a small spec and check the result: at least N1 (`TermsLookup`), N2 with an `anyOf` member (`MetricAggregationBase`), N2 with two union members, U2 (`AggregationContainer`, including a `$ref` branch), N5 (`StringTermsBucket`, with a sub-aggregation in a bucket), and an M3 conflict. Running the tests against the bundled spec in CI, before generated code is published, catches spec changes that introduce a new shape.
