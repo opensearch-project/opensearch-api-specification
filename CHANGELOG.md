@@ -15,6 +15,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Fixed `search_pipeline` in `SearchRequestBody` to accept either a pipeline name (string) or an inline pipeline definition (`SearchPipelineStructure` object) ([#1091](https://github.com/opensearch-project/opensearch-api-specification/pull/1091))
 - Introduced `IndexRoutingAllocationBase` as a parent one for `IndexRoutingAllocation` and `NodeInfoSettingsClusterRoutingAllocation` ([#1370](https://github.com/opensearch-project/opensearch-api-specification/pull/1370))
 - Fixed tokenizer schemas that marked optional parameters as required, so a tokenizer defined with only its `type` now validates: `char_group`, `edge_ngram`, `icu_tokenizer`, `keyword`, `kuromoji_tokenizer`, `ngram` and `path_hierarchy` ([#1014](https://github.com/opensearch-project/opensearch-api-specification/pull/1014))
+- Fixed TermsLookup properties set ([#1388](https://github.com/opensearch-project/opensearch-api-specification/pull/1388))
 
 ### Added
 - Added schema composition checks to the spec linter: it fails on new `oneOf`/`anyOf` unions that client generators can't classify (existing ones are listed in `spec/_unclassified_unions.yaml`) and on `allOf` members that declare a property with different types, and warns about properties next to a composition keyword ([#1291](https://github.com/opensearch-project/opensearch-api-specification/pull/1291))
