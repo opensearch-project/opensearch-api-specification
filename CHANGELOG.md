@@ -16,6 +16,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Introduced `IndexRoutingAllocationBase` as a parent one for `IndexRoutingAllocation` and `NodeInfoSettingsClusterRoutingAllocation` ([#1370](https://github.com/opensearch-project/opensearch-api-specification/pull/1370))
 - Introduced `ActionGroupBase` as a parent one for `ActionGroup` and `CreateActionGroupParams` ([#1389](https://github.com/opensearch-project/opensearch-api-specification/pull/1389))
 - Fixed tokenizer schemas that marked optional parameters as required, so a tokenizer defined with only its `type` now validates: `char_group`, `edge_ngram`, `icu_tokenizer`, `keyword`, `kuromoji_tokenizer`, `ngram` and `path_hierarchy` ([#1014](https://github.com/opensearch-project/opensearch-api-specification/pull/1014))
+- Fixed flaky replication test cleanup that failed to delete a follower index when a replication task re-added its write block after `_stop` ([#1381](https://github.com/opensearch-project/opensearch-api-specification/pull/1381))
 
 ### Added
 - Added schema composition checks to the spec linter: it fails on new `oneOf`/`anyOf` unions that client generators can't classify (existing ones are listed in `spec/_unclassified_unions.yaml`) and on `allOf` members that declare a property with different types, and warns about properties next to a composition keyword ([#1291](https://github.com/opensearch-project/opensearch-api-specification/pull/1291))
