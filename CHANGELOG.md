@@ -15,6 +15,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Fixed `search_pipeline` in `SearchRequestBody` to accept either a pipeline name (string) or an inline pipeline definition (`SearchPipelineStructure` object) ([#1091](https://github.com/opensearch-project/opensearch-api-specification/pull/1091))
 - Introduced `IndexRoutingAllocationBase` as a parent one for `IndexRoutingAllocation` and `NodeInfoSettingsClusterRoutingAllocation` ([#1370](https://github.com/opensearch-project/opensearch-api-specification/pull/1370))
 - Introduced `ActionGroupBase` as a parent one for `ActionGroup` and `CreateActionGroupParams` ([#1389](https://github.com/opensearch-project/opensearch-api-specification/pull/1389))
+- Fixed `expand`, `lenient` and `updateable` on the `synonym` and `synonym_graph` token filters to be `StringifiedBoolean`, since the Get Index Settings API returns them as strings ([#1393](https://github.com/opensearch-project/opensearch-api-specification/pull/1393))
 - Fixed tokenizer schemas that marked optional parameters as required, so a tokenizer defined with only its `type` now validates: `char_group`, `edge_ngram`, `icu_tokenizer`, `keyword`, `kuromoji_tokenizer`, `ngram` and `path_hierarchy` ([#1014](https://github.com/opensearch-project/opensearch-api-specification/pull/1014))
 
 ### Added
