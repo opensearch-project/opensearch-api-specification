@@ -177,6 +177,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Fix `AggregationContainer`  for all bucket aggregations so that `aggs`/`aggregations` are siblings of the aggregation type([#1069](https://github.com/opensearch-project/opensearch-api-specification/pull/1069))
 
 ### Changed
+- `MetricAggregationBase` and `TermsAggregationFields` declare `field` and `script` as optional properties instead of an `anyOf` none of whose branches requires anything, so client generators can't drop them, and the spec linter rejects such a union ([#1387](https://github.com/opensearch-project/opensearch-api-specification/pull/1387))
 - The bundled spec now moves `properties`/`required`/`additionalProperties` declared next to `allOf`/`oneOf`/`anyOf` into an `allOf` member, the equivalent canonical form, so client generators don't drop them (affects `TermsLookup` and `SemanticProperty`) ([#1291](https://github.com/opensearch-project/opensearch-api-specification/pull/1291))
 - Bumped the `3.x` CI OpenSearch test version to `3.10.0` ([#1361](https://github.com/opensearch-project/opensearch-api-specification/pull/1361))
 - Use a shared `PitId` schema for every point-in-time ID, so client generators can tell that the ID from create PIT is the one search and delete take, and document PIT `keep_alive` limits and deletes that return `successful: false` ([#1290](https://github.com/opensearch-project/opensearch-api-specification/pull/1290))
