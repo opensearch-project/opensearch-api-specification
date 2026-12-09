@@ -1,12 +1,32 @@
 $schema: ../../../../json_schemas/test_story.schema.yaml
 
 description: Test API keys CRUD operations.
+prologues:
+  - path: /_plugins/_security/api/securityconfig
+    method: GET
+    id: token_config
+    output:
+      enabled: payload.config.dynamic.api_tokens.enabled
+  - path: /_plugins/_security/api/securityconfig
+    method: PATCH
+    request:
+      payload:
+        - op: add
+          path: /config/dynamic/api_tokens/enabled
+          value: true
 epilogues:
   - path: /_plugins/_security/api/apitokens/{id}
     method: DELETE
     parameters:
       id: ${create_api_token.id}
     status: [200, 404]
+  - path: /_plugins/_security/api/securityconfig
+    method: PATCH
+    request:
+      payload:
+        - op: add
+          path: /config/dynamic/api_tokens/enabled
+          value: ${token_config.enabled}
 chapters:
   - synopsis: Create an API key.
     id: create_api_token
