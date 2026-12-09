@@ -320,12 +320,13 @@ components:
     uint:
       type: integer
     ShardFailure:
+      description: Represents a failure to write to a specific shard. Used in `ShardInfo`.
       type: object
       properties:
         _index:
           $ref: '#/components/schemas/IndexName'
         _node:
-          type: string
+          type: ['null', string]
         reason:
           $ref: '#/components/schemas/ErrorCause'
         _shard:
@@ -337,6 +338,22 @@ components:
       required:
         - _shard
         - primary
+        - reason
+    CloseShardFailure:
+      description: Represents a failure to close a specific shard. Used in `CloseShardResult`.
+      type: object
+      properties:
+        shard:
+          type: integer
+        index:
+          $ref: '#/components/schemas/IndexName'
+        node:
+          type: string
+        status:
+          type: string
+        reason:
+          $ref: '#/components/schemas/ErrorCause'
+      required:
         - reason
     ShardSearchFailure:
       type: object
@@ -1778,7 +1795,7 @@ components:
         _seq_no:
           $ref: '#/components/schemas/SequenceNumber'
         _shards:
-          $ref: '#/components/schemas/ShardStatistics'
+          $ref: '#/components/schemas/ShardInfo'
         _version:
           $ref: '#/components/schemas/VersionNumber'
         forced_refresh:

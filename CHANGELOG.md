@@ -62,6 +62,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Fixed
 - Removed incorrect `model_id` from ML `SearchHitsHit`; ML search APIs return a standard search hit and the document ID is `_id` ([#1180](https://github.com/opensearch-project/opensearch-api-specification/issues/1180))
+- Fixed `ShardFailure` field names (`_index`, `_node`, `_shard`) to match the server's `ShardInfo` serialization, made `_node` nullable, split off a separate `CloseShardFailure` schema (`shard`, `index`, `node`, `status`, `reason`, no `primary`) for `CloseShardResult.failures` which the server serializes differently, and fixed `WriteResponseBase._shards` to reference `ShardInfo` instead of `ShardStatistics` ([#1194](https://github.com/opensearch-project/opensearch-api-specification/pull/1194))
 - Fixed `ml.predict_model` and `ml.predict_model_stream` request body schemas to match `RemoteInferenceMLInput` parser: corrected `parameters` type to `Map<String,String>`, removed incorrect `required` constraints, added `action_type`, `dlq`, `question`, and `context` fields, and added `PredictionActionType` enum ([#1188](https://github.com/opensearch-project/opensearch-api-specification/pull/1188))
 - Fixed stale and malformed OpenSearch documentation links in spec `externalDocs` and schema descriptions ([#1163](https://github.com/opensearch-project/opensearch-api-specification/pull/1163))
 - Fixed `DeletedPit` to mark `pit_id` and `successful` as required ([#1146](https://github.com/opensearch-project/opensearch-api-specification/pull/1146))
