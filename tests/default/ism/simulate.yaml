@@ -1,6 +1,7 @@
 $schema: ../../../json_schemas/test_story.schema.yaml
 
 description: Test the ISM simulate policy API.
+version: '>= 3.8'
 prologues:
   - id: policy
     path: /_plugins/_ism/policies/simulate-test-policy
@@ -27,7 +28,6 @@ prologues:
     method: PUT
 chapters:
   - synopsis: Simulate a stored policy against an index.
-    version: '>= 3.7'
     path: /_plugins/_ism/simulate
     method: POST
     request:
@@ -42,8 +42,13 @@ chapters:
           - index_name: simulate-test-index
             is_managed: false
             current_state: hot
+            current_action: transition
+            transition_evaluation:
+              - state_name: warm
+                condition_met: false
+                condition_type: min_index_age
+            next_state: null
   - synopsis: Simulate an inline policy against an index.
-    version: '>= 3.7'
     path: /_plugins/_ism/simulate
     method: POST
     request:
@@ -65,7 +70,6 @@ chapters:
             is_managed: false
             current_state: warm
   - synopsis: Simulate returns error result for non-existent index.
-    version: '>= 3.7'
     path: /_plugins/_ism/simulate
     method: POST
     request:

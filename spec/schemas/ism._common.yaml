@@ -872,13 +872,14 @@ components:
       properties:
         policy_id:
           type: string
-          description: The ID of a stored ISM policy to simulate. Required when `policy` is not provided.
+          description: The ID of a stored ISM policy to simulate. Required when `policy` is not provided. Mutually exclusive with `policy`; specifying both returns a 400 error.
         policy:
           $ref: '#/components/schemas/Policy'
-          description: An inline policy definition to simulate. Required when `policy_id` is not provided.
+          description: An inline policy definition to simulate. Required when `policy_id` is not provided. Mutually exclusive with `policy_id`; specifying both returns a 400 error.
         indices:
           type: array
           description: The index names or wildcard patterns to simulate against.
+          minItems: 1
           items:
             type: string
       required:
@@ -921,10 +922,15 @@ components:
             $ref: '#/components/schemas/TransitionSimulateResult'
         next_state:
           type: [string, 'null']
-          description: The state the index would transition to. Null if no condition is met.
+          description: The state the index would transition to. Null if no condition is met. Omitted when error is present.
         error:
-          type: [string, 'null']
+          type: string
           description: An index-level error message. Present when the index was not found or another error occurred.
+      required:
+        - index_name
+        - index_uuid
+        - policy_id
+        - is_managed
     TransitionSimulateResult:
       type: object
       description: The condition evaluation result for a single transition.
@@ -939,11 +945,15 @@ components:
           type: string
           description: The kind of condition evaluated, such as min_index_age or min_doc_count. Set to unconditional for transitions with no conditions.
         current_value:
-          type: [string, 'null']
-          description: The human-readable current value of the metric being checked.
+          type: string
+          description: The human-readable current value of the metric being checked. Omitted for unconditional transitions.
         required_value:
-          type: [string, 'null']
-          description: The human-readable threshold required by the condition.
+          type: string
+          description: The human-readable threshold required by the condition. Omitted for unconditional transitions.
+      required:
+        - state_name
+        - condition_met
+        - condition_type
     RetryIndexRequest:
       type: object
       properties:
