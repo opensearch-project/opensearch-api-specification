@@ -165,8 +165,15 @@ export default class GenericLabeler {
     return distinct.length === 1 ? distinct[0] : undefined
   }
 
+  // The parts of `node` at one step. A $ref to a named schema is followed (`hits.items: $ref SearchHitsHit`, where
+  // SearchHitsHit binds `_source`), but not into its allOf bases, which are the generic declarations themselves.
   step (node: any, step: Step): any[] {
-    if (!_.isPlainObject(node) || typeof node.$ref === 'string') return []
+    if (_.isPlainObject(node) && typeof node.$ref === 'string') {
+      const name = this.ref_name(node.$ref as string)
+      if (this._params.has(name)) return []
+      node = this._schemas[name]
+    }
+    if (!_.isPlainObject(node)) return []
     const parts = [node, ...((node.allOf ?? []) as any[]).filter((m) => typeof m?.$ref !== 'string')]
     const out: any[] = []
     for (const part of parts) {
