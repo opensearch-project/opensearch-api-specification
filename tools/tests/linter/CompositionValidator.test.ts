@@ -85,5 +85,11 @@ describe('CompositionValidator.find_vacuous_union', () => {
     expect(validator.find_vacuous_union(classifier, { oneOf: [optional('field'), optional('script')] })).toBeUndefined()
     // scalar branches
     expect(validator.find_vacuous_union(classifier, { anyOf: [{ type: 'string' }, { type: 'number' }] })).toBeUndefined()
+    // branches with other keywords: not both, at least one property, not a property
+    expect(validator.find_vacuous_union(classifier, { anyOf: [{ ...optional('a'), additionalProperties: false }, { ...optional('b'), additionalProperties: false }] })).toBeUndefined()
+    expect(validator.find_vacuous_union(classifier, { anyOf: [{ ...optional('a'), minProperties: 1 }, optional('b')] })).toBeUndefined()
+    expect(validator.find_vacuous_union(classifier, { anyOf: [{ ...optional('a'), not: { required: ['b'] } }, optional('b')] })).toBeUndefined()
+    // branches that give one property different values: an enum
+    expect(validator.find_vacuous_union(classifier, { anyOf: [{ properties: { kind: { const: 'x' } } }, { properties: { kind: { const: 'y' } } }] })).toBeUndefined()
   })
 })

@@ -17,6 +17,7 @@ import { type ValidationError } from '../types'
 import { Logger, LogLevel } from '../Logger'
 
 const GUIDE = 'CLIENT_GENERATOR_GUIDE.md#schema-composition'
+const VACUOUS_BRANCH_KEYS = new Set(['type', 'properties', 'required', 'title', 'description'])
 const PRIMITIVE_TYPES = new Set(['string', 'number', 'integer', 'boolean', 'null'])
 
 // Checks schema composition in the bundled spec, so that shapes client generators can't handle are caught on the
@@ -90,11 +91,19 @@ export default class CompositionValidator {
   // matches such a branch, so the anyOf constrains nothing, and the properties are optional properties of the object.
   find_vacuous_union (classifier: UnionClassifier, member: any): string | undefined {
     if (!_.isPlainObject(member) || !Array.isArray(member.anyOf) || member.anyOf.length < 2) return undefined
+    // A branch with another keyword (additionalProperties: false, minProperties, not, …) constrains something.
+    const plain = (member.anyOf as any[]).every((branch) => {
+      const schema = classifier.dereference(branch)
+      return _.isPlainObject(schema) && Object.keys(schema as object).every((k) => VACUOUS_BRANCH_KEYS.has(k) || k.startsWith('x-'))
+    })
+    if (!plain) return undefined
     const branches = (member.anyOf as any[]).map((branch) => classifier.resolve(branch))
     const vacuous = branches.every((branch) => !branch.is_scalar && !branch.has_composition && branch.required.length === 0 &&
       Object.keys(branch.properties).length > 0)
     if (!vacuous) return undefined
-    const names = _.uniq(branches.flatMap((branch) => Object.keys(branch.properties)))
+    // Branches that declare the same property (kind: const a | kind: const b) constrain its value.
+    const names = branches.flatMap((branch) => Object.keys(branch.properties))
+    if (_.uniq(names).length !== names.length) return undefined
     return `No branch of this anyOf requires anything, so it constrains nothing. Declare ${names.map((n) => `'${n}'`).join(', ')} as optional properties of the object instead (${GUIDE}).`
   }
 
