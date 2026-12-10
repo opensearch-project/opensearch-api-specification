@@ -25,21 +25,29 @@ chapters:
         settings:
           index.number_of_shards:
             dynamic: false
-  - synopsis: Describes the declared default and validation of a bounded integer setting.
+  - synopsis: Describes the declared default, validation and description of a bounded integer setting.
     path: /_index/_settings/_describe
     method: GET
     parameters:
-      settings: index.number_of_replicas
+      settings: index.number_of_shards
     response:
       status: 200
       payload:
         settings:
-          index.number_of_replicas:
-            dynamic: true
+          index.number_of_shards:
+            dynamic: false
             default: '1'
             validation:
               type: integer
-              min: '0'
+              min: '1'
+              max: '1024'
+  - synopsis: Describes settings by prefix mixed with an exact setting name.
+    path: /_index/_settings/_describe
+    method: GET
+    parameters:
+      settings: index.routing.allocation.*,index.refresh_interval
+    response:
+      status: 200
   - synopsis: Describes multiple settings in a single request.
     path: /_index/_settings/_describe
     method: GET
