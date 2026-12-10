@@ -19,6 +19,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Removed duplicate `id` and `query` declarations from `TermsLookup` properties; they are declared only in its `oneOf` branches, so client generators no longer emit duplicate members ([#1388](https://github.com/opensearch-project/opensearch-api-specification/pull/1388))
 
 ### Added
+- Added the Security API key operations for creating, listing, and revoking API keys ([#1129](https://github.com/opensearch-project/opensearch-api-specification/pull/1129))
 - Added schema composition checks to the spec linter: it fails on new `oneOf`/`anyOf` unions that client generators can't classify (existing ones are listed in `spec/_unclassified_unions.yaml`) and on `allOf` members that declare a property with different types, and warns about properties next to a composition keyword ([#1291](https://github.com/opensearch-project/opensearch-api-specification/pull/1291))
 - The bundled spec labels every `oneOf`/`anyOf` with `x-union-kind` (`tagged`, `container`, `presence`, `titled`, `scalar`, `one-or-many`, `keyed-or-list` or `shorthand`) and containers with `x-variant-keys`, so client generators can read the classification instead of deriving it. Unions that can't be classified are left unlabeled and reported when merging ([#1291](https://github.com/opensearch-project/opensearch-api-specification/pull/1291))
 - Added the experimental index tiering APIs: hot to warm (`POST /{index}/_tier/warm`, OpenSearch 2.16), warm to hot (`POST /{index}/_tier/hot`), cancel (`POST /_tier/_cancel/{index}`), and get and list tiering status (`GET /{index}/_tier`, `GET /_tier/all`), all OpenSearch 3.7, with multi-node `tiering` and `tiering_legacy` test suites ([#368](https://github.com/opensearch-project/opensearch-api-specification/pull/368))
@@ -71,6 +72,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Split proto check and comment into separate workflows and addressing "Not Found" errors for posting proto compatibility reports.([#1023](https://github.com/opensearch-project/opensearch-api-specification/pull/1023)),([#1026](https://github.com/opensearch-project/opensearch-api-specification/pull/1026)),([#1028](https://github.com/opensearch-project/opensearch-api-specification/pull/1028))
 - Add new 3.3 ML APIs ([#1010](https://github.com/opensearch-project/opensearch-api-specification/pull/1010))
 - Add new ML stream APIs ([#1031](https://github.com/opensearch-project/opensearch-api-specification/pull/1031))
+- Added derived field schema for index templates, index mappings and search ([#976](https://github.com/opensearch-project/opensearch-api-specification/pull/976))
 - Add msearch `allow_partial_results` flag ([#1061](https://github.com/opensearch-project/opensearch-api-specification/pull/1061))
 - Add title to `ml.predict_model_stream` and `ml.execute_agent_stream` requestBody ([#1072](https://github.com/opensearch-project/opensearch-api-specification/pull/1072))
 - Added `agentic` query type, `agentic_query_translator` request processor, and `agentic_context` response processor ([#1073](https://github.com/opensearch-project/opensearch-api-specification/pull/1073))
@@ -167,6 +169,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Removed the unsupported `name` field from `DerivedField`, which the server rejects with a `mapper_parsing_exception` ([#1156](https://github.com/opensearch-project/opensearch-api-specification/pull/1156))
 
 ### Security
+- Moved lint/test-only tooling (ESLint and plugins, `ts-jest`, `@types/jest`, `@types/tmp`, `axios-mock-adapter`, `tmp`, `json-schema-to-typescript`) to `devDependencies` so dependency scanners can tell it apart from what the spec tools run with; `npm ci --omit=dev` still runs `merge`, `lint:spec` and the tester. Declared `jest` (^30.5.2) explicitly instead of relying on peer installs, and added `overrides` for `brace-expansion`, `glob` and `test-exclude`'s `minimatch`; `npm audit` now reports 0 vulnerabilities ([#1383](https://github.com/opensearch-project/opensearch-api-specification/pull/1383))
 - Upgraded `axios` 1.18.1 → 1.20.0 and `qs` 6.16.0 → 6.16.1, and pinned transitive `handlebars` to 4.7.10, to fix newly disclosed CVEs. Added `as R` casts in `OpenSearchHttpClient` for the axios 1.19+ response-type change ([#1282](https://github.com/opensearch-project/opensearch-api-specification/pull/1282))
 - Upgraded `axios` 1.13.5 → 1.15.2 to fix 12+ CVEs (CVE-2026-42264, CVE-2026-42035, CVE-2026-42033, CVE-2026-42043, CVE-2025-62718, and others)
 - Upgraded `yaml` 2.4.5 → 2.8.3 to fix CVE-2026-33532
@@ -181,6 +184,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Fix `AggregationContainer`  for all bucket aggregations so that `aggs`/`aggregations` are siblings of the aggregation type([#1069](https://github.com/opensearch-project/opensearch-api-specification/pull/1069))
 
 ### Changed
+- Changed `DerivedField` to remove `name` (breaking for generated clients such as opensearch-java), constrain `type` to `DerivedFieldType`, and keep `format` as a free-form string; added `properties`, `prefilter_field`, and `ignore_malformed` for OpenSearch 2.15 ([#976](https://github.com/opensearch-project/opensearch-api-specification/pull/976))
 - The bundled spec now moves `properties`/`required`/`additionalProperties` declared next to `allOf`/`oneOf`/`anyOf` into an `allOf` member, the equivalent canonical form, so client generators don't drop them (affects `TermsLookup` and `SemanticProperty`) ([#1291](https://github.com/opensearch-project/opensearch-api-specification/pull/1291))
 - Bumped the `3.x` CI OpenSearch test version to `3.10.0` ([#1361](https://github.com/opensearch-project/opensearch-api-specification/pull/1361))
 - Use a shared `PitId` schema for every point-in-time ID, so client generators can tell that the ID from create PIT is the one search and delete take, and document PIT `keep_alive` limits and deletes that return `successful: false` ([#1290](https://github.com/opensearch-project/opensearch-api-specification/pull/1290))
