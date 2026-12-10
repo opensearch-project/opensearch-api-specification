@@ -1,0 +1,54 @@
+$schema: ../../../../json_schemas/test_story.schema.yaml
+
+description: Test getting the settings of an index with synonym token filters.
+warnings:
+  invalid-path-detected: false
+prologues:
+  - path: /movies
+    method: PUT
+    request:
+      payload:
+        settings:
+          analysis:
+            filter:
+              title_synonyms:
+                type: synonym
+                synonyms: [film, movie]
+                expand: true
+                lenient: true
+              title_synonym_graph:
+                type: synonym_graph
+                synonyms: [sci-fi, science fiction]
+                expand: false
+                lenient: true
+            analyzer:
+              title_analyzer:
+                type: custom
+                tokenizer: standard
+                filter: [lowercase, title_synonyms, title_synonym_graph]
+epilogues:
+  - path: /movies
+    method: DELETE
+    status: [200, 404]
+chapters:
+  - synopsis: Get settings for an index with synonym token filters, whose boolean options are returned as strings.
+    path: /{index}/_settings
+    method: GET
+    parameters:
+      index: movies
+    response:
+      status: 200
+      payload:
+        movies:
+          settings:
+            index:
+              analysis:
+                filter:
+                  title_synonyms:
+                    type: synonym
+                    expand: 'true'
+                    lenient: 'true'
+                  title_synonym_graph:
+                    type: synonym_graph
+                    expand: 'false'
+                    lenient: 'true'
