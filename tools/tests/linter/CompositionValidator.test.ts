@@ -60,6 +60,10 @@ describe('CompositionValidator', () => {
       },
       {
         file: 'schemas/shapes.yaml',
+        location: '#/components/schemas/NullableAnyOf',
+        message: `A nullable scalar is written as an anyOf. Write it as a type array with 'null' (${GUIDE}).`
+      },      {
+        file: 'schemas/shapes.yaml',
         location: '#/components/schemas/NullableOneOf',
         message: `A nullable scalar is written as a oneOf. Write it as a type array with 'null' (${GUIDE}).`
       },
