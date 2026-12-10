@@ -46,7 +46,12 @@ const spec = (): Record<string, any> => ({
       StringTermsBucket: { type: 'object', properties: { key: { type: 'string' } } },
       StringTermsAggregateBase: { allOf: [ref('MultiBucketAggregateBase'), { type: 'object', properties: { buckets: { type: 'array', items: ref('StringTermsBucket') } } }] },
       StringTermsAggregate: { allOf: [ref('StringTermsAggregateBase'), { type: 'object' }] },
-      Plain: { allOf: [ref('StringTermsBucket'), { type: 'object', properties: { doc_count: { type: 'integer' } } }] }
+      Plain: { allOf: [ref('StringTermsBucket'), { type: 'object', properties: { doc_count: { type: 'integer' } } }] },
+      MlSource: { type: 'object', properties: { name: { type: 'string' } } },
+      MlHit: { allOf: [ref('Hit'), { type: 'object', properties: { _source: ref('MlSource') } }] },
+      MlSearchResponse: {
+        allOf: [ref('SearchResult'), { type: 'object', properties: { hits: { type: 'object', properties: { hits: { type: 'array', items: ref('MlHit') } } } } }]
+      }
     }
   }
 })
@@ -59,6 +64,8 @@ describe('GenericLabeler', () => {
   test('an instantiation that replaces a parameter with a schema names it as the argument', () => {
     expect(schemas.StringTermsAggregateBase['x-type-arguments']).toEqual({ TBucket: ref('StringTermsBucket') })
     expect(schemas.SearchResultJsonValue['x-type-arguments']).toEqual({ TDocument: {} })
+    // The argument is bound in a named schema the overlay refers to.
+    expect(schemas.MlSearchResponse['x-type-arguments']).toEqual({ TDocument: ref('MlSource') })
   })
 
   test('an instantiation that passes a parameter on names the parameter', () => {
