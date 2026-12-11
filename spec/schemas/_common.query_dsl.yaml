@@ -1125,9 +1125,7 @@ components:
               description: The filter for the k-NN search query.
               $ref: '#/components/schemas/QueryContainer'
             method_parameters:
-              type: object
-              x-version-added: '2.16'
-              additionalProperties: true
+              $ref: '#/components/schemas/KnnMethodParameters'
             rescore:
               $ref: '#/components/schemas/KnnQueryRescore'
               x-version-added: '2.17'
@@ -1136,6 +1134,32 @@ components:
               x-version-added: '2.19'
           required:
             - vector
+    KnnMethodParameters:
+      description: |-
+        Additional parameters for fine-tuning vector search.
+        `ef_search` sets the number of vectors to examine with HNSW.
+        `nprobes` sets the number of buckets to examine with IVF.
+      type: object
+      x-version-added: '2.16'
+      additionalProperties: true
+      minProperties: 1
+      properties:
+        ef_search:
+          description: |-
+            The number of candidate vectors to examine during HNSW search.
+            Higher `ef_search` values improve recall at the cost of increased search latency.
+          type: integer
+          format: int32
+          minimum: 1
+          x-version-added: '2.16'
+        nprobes:
+          description: |-
+            The number of buckets to examine during Faiss IVF search.
+            Higher `nprobes` values improve recall at the cost of increased search latency.
+          type: integer
+          format: int32
+          minimum: 1
+          x-version-added: '2.16'
     KnnQueryRescore:
       oneOf:
         - title: enable
@@ -1527,9 +1551,7 @@ components:
               type: number
               format: float
             method_parameters:
-              type: object
-              x-version-added: '2.16'
-              additionalProperties: true
+              $ref: '#/components/schemas/KnnMethodParameters'
             max_distance:
               type: number
               format: float
