@@ -9,6 +9,7 @@
 
 import { Logger, LogLevel } from 'Logger'
 import CompositionValidator from 'linter/CompositionValidator'
+import UnionClassifier from 'merger/UnionClassifier'
 
 const FIXTURE = './tools/tests/linter/fixtures/composition_validator'
 const GUIDE = 'CLIENT_GENERATOR_GUIDE.md#schema-composition'
@@ -62,5 +63,33 @@ describe('CompositionValidator', () => {
     new CompositionValidator(FIXTURE, logger, `${FIXTURE}/allowlist.yaml`).validate()
     expect(warn).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledWith(`schemas/animals.yaml #/components/schemas/Lookup: properties next to a composition keyword. Write them as an allOf member instead (${GUIDE}).`)
+  })
+})
+
+describe('CompositionValidator.find_vacuous_union', () => {
+  const validator = new CompositionValidator(FIXTURE, new Logger(LogLevel.error))
+  const classifier = new UnionClassifier({ Field: { type: 'string' } })
+  const optional = (name: string): Record<string, any> => ({ type: 'object', properties: { [name]: { $ref: '#/components/schemas/Field' } } })
+
+  test('reports an anyOf whose branches require nothing', () => {
+    expect(validator.find_vacuous_union(classifier, { anyOf: [optional('field'), optional('script')] }))
+      .toBe(`No branch of this anyOf requires anything, so it constrains nothing. Declare 'field', 'script' as optional properties of the object instead (${GUIDE}).`)
+  })
+
+  test('leaves unions that constrain something', () => {
+    // a presence constraint: each branch requires a key
+    expect(validator.find_vacuous_union(classifier, { anyOf: [{ required: ['a'] }, { required: ['b'] }] })).toBeUndefined()
+    // a branch that requires something
+    expect(validator.find_vacuous_union(classifier, { anyOf: [optional('field'), { ...optional('script'), required: ['script'] }] })).toBeUndefined()
+    // a oneOf: exactly one branch must match, which is a constraint
+    expect(validator.find_vacuous_union(classifier, { oneOf: [optional('field'), optional('script')] })).toBeUndefined()
+    // scalar branches
+    expect(validator.find_vacuous_union(classifier, { anyOf: [{ type: 'string' }, { type: 'number' }] })).toBeUndefined()
+    // branches with other keywords: not both, at least one property, not a property
+    expect(validator.find_vacuous_union(classifier, { anyOf: [{ ...optional('a'), additionalProperties: false }, { ...optional('b'), additionalProperties: false }] })).toBeUndefined()
+    expect(validator.find_vacuous_union(classifier, { anyOf: [{ ...optional('a'), minProperties: 1 }, optional('b')] })).toBeUndefined()
+    expect(validator.find_vacuous_union(classifier, { anyOf: [{ ...optional('a'), not: { required: ['b'] } }, optional('b')] })).toBeUndefined()
+    // branches that give one property different values: an enum
+    expect(validator.find_vacuous_union(classifier, { anyOf: [{ properties: { kind: { const: 'x' } } }, { properties: { kind: { const: 'y' } } }] })).toBeUndefined()
   })
 })
