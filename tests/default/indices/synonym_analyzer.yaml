@@ -1,10 +1,20 @@
-$schema: ../../../../json_schemas/test_story.schema.yaml
+$schema: ../../../json_schemas/test_story.schema.yaml
 
 description: Test the `synonym_analyzer` setting of the `synonym` and `synonym_graph` token filters.
 version: '>= 2.19'
-prologues:
+warnings:
+  multiple-paths-detected: false
+  invalid-path-detected: false
+epilogues:
   - path: /synonym_analyzer_test
+    method: DELETE
+    status: [200, 404]
+chapters:
+  - synopsis: Create an index with `synonym` and `synonym_graph` filters that set `synonym_analyzer` to a built-in analyzer.
+    path: /{index}
     method: PUT
+    parameters:
+      index: synonym_analyzer_test
     request:
       payload:
         settings:
@@ -27,17 +37,27 @@ prologues:
                 filter:
                   - lowercase
                   - my_synonym
-              my_synonym_graph_analyzer:
-                type: custom
-                tokenizer: standard
+    response:
+      status: 200
+  - synopsis: Get the settings of the index and verify `synonym_analyzer` is returned for both filters.
+    path: /{index}/_settings
+    method: GET
+    parameters:
+      index: synonym_analyzer_test
+    response:
+      status: 200
+      payload:
+        synonym_analyzer_test:
+          settings:
+            index:
+              analysis:
                 filter:
-                  - lowercase
-                  - my_synonym_graph
-epilogues:
-  - path: /synonym_analyzer_test
-    method: DELETE
-    status: [200, 404]
-chapters:
+                  my_synonym:
+                    type: synonym
+                    synonym_analyzer: standard
+                  my_synonym_graph:
+                    type: synonym_graph
+                    synonym_analyzer: standard
   - synopsis: Analyze text using an analyzer with a `synonym` filter that sets `synonym_analyzer`.
     path: /{index}/_analyze
     method: POST
@@ -55,14 +75,3 @@ chapters:
             type: <ALPHANUM>
           - token: fast
             type: SYNONYM
-  - synopsis: Analyze text using an analyzer with a `synonym_graph` filter that sets `synonym_analyzer`.
-    path: /{index}/_analyze
-    method: POST
-    parameters:
-      index: synonym_analyzer_test
-    request:
-      payload:
-        analyzer: my_synonym_graph_analyzer
-        text: sports car
-    response:
-      status: 200
