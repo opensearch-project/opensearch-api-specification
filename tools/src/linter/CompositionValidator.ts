@@ -7,12 +7,11 @@
 * compatible open source license.
 */
 
-import fs from 'fs'
 import _ from 'lodash'
 import OpenApiMerger from '../merger/OpenApiMerger'
+import GenericLabeler from '../merger/GenericLabeler'
 import UnionClassifier from '../merger/UnionClassifier'
 import UnionLabeler from '../merger/UnionLabeler'
-import { read_yaml } from '../helpers'
 import { type ValidationError } from '../types'
 import { Logger, LogLevel } from '../Logger'
 
@@ -21,44 +20,39 @@ const PRIMITIVE_TYPES = new Set(['string', 'number', 'integer', 'boolean', 'null
 
 // Checks schema composition in the bundled spec, so that shapes client generators can't handle are caught on the
 // spec pull request instead of in a client release. See the Schema Composition section of CLIENT_GENERATOR_GUIDE.md.
-// - error: a oneOf/anyOf that can't be classified (no x-union-kind), unless it is on the allow-list of known ones
-// - error: an allow-listed union that is now classified, so the allow-list only shrinks
+// - error: properties next to allOf/oneOf/anyOf (rule N1); write them as an allOf member
+// - error: a oneOf/anyOf that can't be classified (no x-union-kind)
 // - error: allOf members that declare the same property with different primitive types (rule M3)
-// - warning: properties next to allOf/oneOf/anyOf (rule N1); the bundled spec rewrites them, but allOf is clearer
+// - error: an allOf that isn't `[ $ref Base..., { own properties }, { constraint }... ]` (rule C1)
+// - error: a union branch that is itself a union, other than a presence constraint inside a presence constraint (rule C2)
+// - error: a generic instantiation that gives one type parameter two different arguments (rule C3)
+// A presence constraint may only list keys the object declares; one that doesn't isn't classified, so the first error
+// above reports it.
 export default class CompositionValidator {
   logger: Logger
   root_folder: string
-  allowlist_file: string | undefined
 
-  constructor (root_folder: string, logger: Logger, allowlist_file?: string) {
+  constructor (root_folder: string, logger: Logger) {
     this.logger = logger
     this.root_folder = root_folder
-    this.allowlist_file = allowlist_file
   }
 
   validate (): ValidationError[] {
     const merger = new OpenApiMerger(this.root_folder, new Logger(LogLevel.error))
     const spec = merger.spec() as Record<string, any>
-    for (const location of merger.normalized_compositions) {
-      const { file, location: source_location } = this.source_of(location.replaceAll(':', '___'))
-      this.logger.warn(`${file} ${source_location}: properties next to a composition keyword. Write them as an allOf member instead (${GUIDE}).`)
-    }
     return [
+      ...merger.normalized_compositions.map((location) => this.error(location.replaceAll(':', '___'),
+        `Properties next to a composition keyword. Write them as an allOf member instead (${GUIDE}).`)),
       ...this.validate_unions(spec),
-      ...this.validate_conflicts(spec)
+      ...this.validate_conflicts(spec),
+      ...this.validate_shapes(spec),
+      ...this.validate_generics(spec)
     ]
   }
 
   validate_unions (spec: Record<string, any>): ValidationError[] {
-    const { unclassified } = new UnionLabeler().label(spec)
-    const allowed = new Set(this.allowlist())
-    const errors = unclassified
-      .filter((location) => !allowed.has(location))
+    return new UnionLabeler().label(spec).unclassified
       .map((location) => this.error(location, `This oneOf/anyOf can't be classified for client generators. Give every branch a title, or add a discriminator (${GUIDE}).`))
-    const still_unclassified = new Set(unclassified)
-    const fixed = [...allowed].filter((location) => !still_unclassified.has(location))
-      .map((location) => this.error(location, `This union is now classified. Remove it from ${this.allowlist_file} (${GUIDE}).`))
-    return [...errors, ...fixed]
   }
 
   validate_conflicts (spec: Record<string, any>): ValidationError[] {
@@ -78,6 +72,67 @@ export default class CompositionValidator {
     visit(spec.components, '#/components')
     visit(spec.paths, '#/paths')
     return errors
+  }
+
+  // Rules C1 and C2, on every allOf and every labeled union.
+  validate_shapes (spec: Record<string, any>): ValidationError[] {
+    const errors: ValidationError[] = []
+    const visit = (node: any, location: string): void => {
+      if (Array.isArray(node)) { node.forEach((item, index) => { visit(item, `${location}/${index}`) }); return }
+      if (!_.isPlainObject(node)) return
+      if (Array.isArray(node.allOf)) {
+        const problem = this.find_object_problem(node.allOf as any[])
+        if (problem !== undefined) errors.push(this.error(location, problem))
+      }
+      const kind = node['x-union-kind']
+      const branches = (node.oneOf ?? node.anyOf) as any[] | undefined
+      if (typeof kind === 'string' && kind !== 'presence' && Array.isArray(branches)) {
+        const keyword = node.oneOf !== undefined ? 'oneOf' : 'anyOf'
+        branches.forEach((branch, index) => {
+          if (this.is_union(branch)) {
+            errors.push(this.error(`${location}/${keyword}/${index}`, `This union branch is itself a union. Give it a name, or flatten its branches into the outer union (${GUIDE}).`))
+          }
+        })
+      }
+      for (const [key, value] of Object.entries(node as Record<string, any>)) {
+        visit(value, `${location}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`)
+      }
+    }
+    visit(spec.components, '#/components')
+    visit(spec.paths, '#/paths')
+    return errors
+  }
+
+  // Rule C3: every generic instantiation can be labeled with x-type-arguments.
+  validate_generics (spec: Record<string, any>): ValidationError[] {
+    return new GenericLabeler().label(_.cloneDeep(spec)).unresolved
+      .map((location) => this.error(location, `This instantiation of a generic type gives one type parameter two different schemas (${GUIDE}).`))
+  }
+
+  // Returns a message if an allOf isn't written as its bases ($refs), then at most one member with its own properties,
+  // then its constraints (unions, or a container written as properties with maxProperties: 1).
+  find_object_problem (members: any[]): string | undefined {
+    const kinds = members.map((member) => this.member_kind(member))
+    if (kinds.includes('nested')) return `An allOf member is itself an allOf. Merge its members into the outer allOf (${GUIDE}).`
+    if (kinds.filter((kind) => kind === 'own').length > 1) return `Several allOf members declare their own properties. Declare them in one member (${GUIDE}).`
+    if (kinds.lastIndexOf('ref') > kinds.findIndex((kind) => kind !== 'ref') && kinds.some((kind) => kind !== 'ref')) {
+      return `A $ref follows an inline allOf member. List the bases ($ref members) first (${GUIDE}).`
+    }
+    return undefined
+  }
+
+  member_kind (member: any): 'ref' | 'own' | 'constraint' | 'nested' {
+    if (typeof member?.$ref === 'string') return 'ref'
+    if (member?.allOf !== undefined) return 'nested'
+    if (member?.oneOf !== undefined || member?.anyOf !== undefined || member?.maxProperties === 1) return 'constraint'
+    return 'own'
+  }
+
+  // Whether an inline schema is a union, directly or through an inline allOf member.
+  is_union (schema: any): boolean {
+    if (!_.isPlainObject(schema) || typeof schema.$ref === 'string') return false
+    if (schema.oneOf !== undefined || schema.anyOf !== undefined) return true
+    return ((schema.allOf ?? []) as any[]).some((member) => this.is_union(member))
   }
 
   // Returns a message if two allOf members declare a property with different primitive types.
@@ -100,12 +155,6 @@ export default class CompositionValidator {
   primitive_type (schema: any): string | undefined {
     if (typeof schema?.type !== 'string' || !PRIMITIVE_TYPES.has(schema.type as string)) return undefined
     return schema.type === 'integer' ? 'number' : schema.type
-  }
-
-  allowlist (): string[] {
-    if (this.allowlist_file === undefined || !fs.existsSync(this.allowlist_file)) return []
-    const allowlist: { unclassified_unions?: string[] } = read_yaml(this.allowlist_file)
-    return allowlist.unclassified_unions ?? []
   }
 
   // Maps a location in the bundled spec to the source file and location, like SchemasValidator does.
