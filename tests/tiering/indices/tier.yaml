@@ -1,0 +1,83 @@
+$schema: ../../../json_schemas/test_story.schema.yaml
+
+description: Test getting the tiering status of an index.
+version: '>= 3.7'
+prologues:
+  - path: /{index}
+    method: PUT
+    parameters:
+      index: games
+    request:
+      payload:
+        settings:
+          number_of_replicas: 0
+  - path: /{index}
+    method: PUT
+    parameters:
+      index: series
+    request:
+      payload:
+        settings:
+          number_of_replicas: 0
+  # With allocation disabled the shard can't relocate, so the tiering operation stays in progress.
+  - path: /_cluster/settings
+    method: PUT
+    request:
+      payload:
+        transient:
+          cluster.routing.allocation.enable: none
+  - path: /{index}/_tier/warm
+    method: POST
+    parameters:
+      index: series
+epilogues:
+  - path: /_cluster/settings
+    method: PUT
+    request:
+      payload:
+        transient:
+          cluster.routing.allocation.enable: all
+  - path: /{index}
+    method: DELETE
+    parameters:
+      index: games,series
+    status: [200, 404]
+chapters:
+  - synopsis: Get the tiering status of an index that is not being tiered.
+    path: /{index}/_tier
+    method: GET
+    parameters:
+      index: games
+    response:
+      status: 400
+  - synopsis: Get the detailed tiering status of an index that is not being tiered.
+    path: /{index}/_tier
+    method: GET
+    parameters:
+      index: games
+      detailed: true
+    response:
+      status: 400
+  - synopsis: Get the tiering status of an index that is being tiered.
+    path: /{index}/_tier
+    method: GET
+    parameters:
+      index: series
+    response:
+      status: 200
+      payload:
+        tiering_status:
+          index: series
+          source: HOT
+          target: WARM
+  - synopsis: Get the detailed tiering status of an index that is being tiered.
+    path: /{index}/_tier
+    method: GET
+    parameters:
+      index: series
+      detailed: true
+    response:
+      status: 200
+      payload:
+        tiering_status:
+          index: series
