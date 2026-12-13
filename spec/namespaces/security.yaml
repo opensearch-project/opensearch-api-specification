@@ -169,6 +169,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/security.who_am_i_protected@200'
+        '403':
+          $ref: '#/components/responses/security.who_am_i_protected@403'
         '500':
           $ref: '#/components/responses/security.who_am_i_protected@500'
   /_plugins/_security/api/_upgrade_check:
@@ -243,6 +245,24 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/security.get_action_groups@200'
+    put:
+      operationId: security.create_action_groups.0
+      x-operation-group: security.create_action_groups
+      tags:
+        - Security
+      x-version-added: '3.10'
+      description: Creates or replaces multiple action groups. Action groups omitted from the request are unchanged. All entries are validated before any changes are written.
+      externalDocs:
+        url: https://docs.opensearch.org/latest/security/api/action-groups/create-action-group/
+      requestBody:
+        $ref: '#/components/requestBodies/security.create_action_groups'
+      responses:
+        '200':
+          $ref: '#/components/responses/security.create_action_groups@200'
+        '400':
+          $ref: '#/components/responses/security.create_action_groups@400'
+        '403':
+          $ref: '#/components/responses/security.create_action_groups@403'
     patch:
       operationId: security.patch_action_groups.1
       x-operation-group: security.patch_action_groups
@@ -320,6 +340,51 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/security.delete_action_group@200'
+  /_plugins/_security/api/apitokens:
+    get:
+      operationId: security.get_api_keys.0
+      x-operation-group: security.get_api_keys
+      tags:
+        - Security
+      x-version-added: '3.7'
+      x-distributions-excluded:
+        - amazon-managed
+        - amazon-serverless
+      description: Returns all API keys, including active, expired, and revoked keys.
+      responses:
+        '200':
+          $ref: '#/components/responses/security.get_api_keys@200'
+    post:
+      operationId: security.create_api_key.0
+      x-operation-group: security.create_api_key
+      tags:
+        - Security
+      x-version-added: '3.7'
+      x-distributions-excluded:
+        - amazon-managed
+        - amazon-serverless
+      description: Creates a new API key with the specified permissions and duration.
+      requestBody:
+        $ref: '#/components/requestBodies/security.create_api_key'
+      responses:
+        '200':
+          $ref: '#/components/responses/security.create_api_key@200'
+  /_plugins/_security/api/apitokens/{id}:
+    delete:
+      operationId: security.delete_api_key.0
+      x-operation-group: security.delete_api_key
+      tags:
+        - Security
+      x-version-added: '3.7'
+      x-distributions-excluded:
+        - amazon-managed
+        - amazon-serverless
+      description: Revokes an API key, making it immediately unusable for authentication.
+      parameters:
+        - $ref: '#/components/parameters/security.delete_api_key::path.id'
+      responses:
+        '200':
+          $ref: '#/components/responses/security.delete_api_key@200'
   /_plugins/_security/api/allowlist:
     get:
       operationId: security.get_allowlist.0
@@ -526,6 +591,8 @@ paths:
           $ref: '#/components/responses/security.generate_obo_token@200'
         '400':
           $ref: '#/components/responses/security.generate_obo_token@400'
+        '403':
+          $ref: '#/components/responses/security.generate_obo_token@403'
   /_plugins/_security/api/internalusers:
     get:
       operationId: security.get_users.0
@@ -879,6 +946,28 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/security.get_role_mappings@200'
+    put:
+      operationId: security.create_role_mappings.0
+      x-operation-group: security.create_role_mappings
+      tags:
+        - Security
+      x-version-added: '3.10'
+      description: Creates or replaces multiple role mappings. Role mappings omitted from the request are unchanged. Every named role must exist, and all entries are validated before any changes are written.
+      externalDocs:
+        url: https://docs.opensearch.org/latest/security/api/role-mappings/create-role-mapping/
+      parameters:
+        - $ref: '#/components/parameters/security.create_role_mappings::query.wait_for_completion'
+      requestBody:
+        $ref: '#/components/requestBodies/security.create_role_mappings'
+      responses:
+        '200':
+          $ref: '#/components/responses/security.create_role_mappings@200'
+        '400':
+          $ref: '#/components/responses/security.create_role_mappings@400'
+        '403':
+          $ref: '#/components/responses/security.create_role_mappings@403'
+        '404':
+          $ref: '#/components/responses/security.create_role_mappings@404'
     patch:
       operationId: security.patch_role_mappings.0
       x-operation-group: security.patch_role_mappings
@@ -1285,7 +1374,23 @@ components:
       content:
         application/json:
           schema:
-            $ref: '../schemas/security._common.yaml#/components/schemas/ActionGroup'
+            $ref: '../schemas/security._common.yaml#/components/schemas/CreateActionGroupParams'
+      required: true
+    security.create_action_groups:
+      content:
+        application/json:
+          schema:
+            type: object
+            description: A non-empty object mapping action group names to complete action group definitions.
+            minProperties: 1
+            additionalProperties:
+              $ref: '../schemas/security._common.yaml#/components/schemas/CreateActionGroupParams'
+      required: true
+    security.create_api_key:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/ApiKeyCreateRequest'
       required: true
     security.create_allowlist:
       content:
@@ -1297,13 +1402,23 @@ components:
       content:
         application/json:
           schema:
-            $ref: '../schemas/security._common.yaml#/components/schemas/Role'
+            $ref: '../schemas/security._common.yaml#/components/schemas/CreateRoleParams'
       required: true
     security.create_role_mapping:
       content:
         application/json:
           schema:
             $ref: '../schemas/security._common.yaml#/components/schemas/RoleMapping'
+      required: true
+    security.create_role_mappings:
+      content:
+        application/json:
+          schema:
+            type: object
+            description: A non-empty object mapping existing role names to complete role mapping definitions.
+            minProperties: 1
+            additionalProperties:
+              $ref: '../schemas/security._common.yaml#/components/schemas/RoleMapping'
       required: true
     security.create_tenant:
       content:
@@ -1321,13 +1436,13 @@ components:
       content:
         application/json:
           schema:
-            $ref: '../schemas/security._common.yaml#/components/schemas/User'
+            $ref: '../schemas/security._common.yaml#/components/schemas/CreateUserParams'
       required: true
     security.create_user_legacy:
       content:
         application/json:
           schema:
-            $ref: '../schemas/security._common.yaml#/components/schemas/User'
+            $ref: '../schemas/security._common.yaml#/components/schemas/CreateUserParams'
       required: true
     security.generate_obo_token:
       content:
@@ -1549,6 +1664,36 @@ components:
         application/json:
           schema:
             $ref: '../schemas/security._common.yaml#/components/schemas/Created'
+    security.create_action_groups@200:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/Ok'
+    security.create_action_groups@400:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/Error'
+    security.create_action_groups@403:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/Error'
+    security.create_api_key@200:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/ApiKeyCreateResponse'
+    security.get_api_keys@200:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/ApiKeyListResponse'
+    security.delete_api_key@200:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/ApiKeyRevokeResponse'
     security.create_allowlist@200:
       content:
         application/json:
@@ -1579,6 +1724,33 @@ components:
         application/json:
           schema:
             $ref: '../schemas/security._common.yaml#/components/schemas/Created'
+    security.create_role_mappings@200:
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: '../schemas/security._common.yaml#/components/schemas/Ok'
+              - type: object
+                required:
+                  - task
+                properties:
+                  task:
+                    $ref: '../schemas/_common.yaml#/components/schemas/TaskId'
+    security.create_role_mappings@400:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/Error'
+    security.create_role_mappings@403:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/Error'
+    security.create_role_mappings@404:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/Error'
     security.create_tenant@200:
       content:
         application/json:
@@ -1685,6 +1857,14 @@ components:
           schema:
             $ref: '../schemas/security._common.yaml#/components/schemas/GenerateOBOToken'
     security.generate_obo_token@400:
+      content:
+        text/plain:
+          schema:
+            type: string
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/Error'
+    security.generate_obo_token@403:
       content:
         text/plain:
           schema:
@@ -2190,6 +2370,14 @@ components:
         application/json:
           schema:
             $ref: '../schemas/security._common.yaml#/components/schemas/WhoAmI'
+    security.who_am_i_protected@403:
+      content:
+        text/plain:
+          schema:
+            type: string
+        application/json:
+          schema:
+            $ref: '../schemas/security._common.yaml#/components/schemas/Error'
     security.who_am_i_protected@500:
       content:
         application/json:
@@ -2231,6 +2419,13 @@ components:
       schema:
         type: string
       required: true
+    security.create_role_mappings::query.wait_for_completion:
+      name: wait_for_completion
+      in: query
+      description: If false, returns a task ID after validation and runs the configuration write and reload asynchronously.
+      schema:
+        type: boolean
+        default: true
     security.create_tenant::path.tenant:
       name: tenant
       in: path
@@ -2256,6 +2451,13 @@ components:
       name: action_group
       in: path
       description: The name of the action group to delete.
+      schema:
+        type: string
+      required: true
+    security.delete_api_key::path.id:
+      name: id
+      in: path
+      description: The unique identifier of the API key to revoke.
       schema:
         type: string
       required: true
