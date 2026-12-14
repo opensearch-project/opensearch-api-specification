@@ -8,6 +8,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Added specs for UBI plugin endpoints ([#845](https://github.com/opensearch-project/opensearch-api-specification/pull/845))
 
 ### Fixed
+- Fixed `ScoreNormalization` to include the `rrf` technique and `parameters.rank_constant`, and `ScoreRankerCombination` to include `parameters.weights`, with spec tests ([#1401](https://github.com/opensearch-project/opensearch-api-specification/pull/1401))
 - Fixed `indices.close` and `indices.open` to document the `400` response returned when no index is specified ([#1235](https://github.com/opensearch-project/opensearch-api-specification/pull/1235))
 
 - Fixed `cluster.describe_settings` to declare a `400` error response ([#1361](https://github.com/opensearch-project/opensearch-api-specification/pull/1361))
@@ -21,6 +22,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Removed duplicate `id` and `query` declarations from `TermsLookup` properties; they are declared only in its `oneOf` branches, so client generators no longer emit duplicate members ([#1388](https://github.com/opensearch-project/opensearch-api-specification/pull/1388))
 
 ### Added
+- Added `fusion` and `weights` to `HybridQuery` for fusion mode, introduced in OpenSearch 3.10, with spec tests ([#1401](https://github.com/opensearch-project/opensearch-api-specification/pull/1401))
 - Added per-index skip status to the k-NN warmup response. `indices.<index>.skip_reasons` is `warm_tier_index`, `no_off_heap_warmup`, or `unknown`, and `indices.<index>.skipped_fields` lists k-NN fields that were not loaded ([#1245](https://github.com/opensearch-project/opensearch-api-specification/pull/1245))
 - Added the Security API key operations for creating, listing, and revoking API keys ([#1129](https://github.com/opensearch-project/opensearch-api-specification/pull/1129))
 - Added schema composition checks to the spec linter: it fails on new `oneOf`/`anyOf` unions that client generators can't classify (existing ones are listed in `spec/_unclassified_unions.yaml`) and on `allOf` members that declare a property with different types, and warns about properties next to a composition keyword ([#1291](https://github.com/opensearch-project/opensearch-api-specification/pull/1291))
