@@ -354,6 +354,58 @@ components:
         - created
         - failed
         - training
+    KnnWarmupSkipReason:
+      description: |-
+        Why a shard's warmup was skipped.
+        - `warm_tier_index`: the shard belongs to a warm-tier index. Loading graphs into native memory is skipped because the data is fetched on demand from remote storage.
+        - `no_off_heap_warmup`: no k-NN field uses an engine that creates custom segment files, so there is nothing to load off-heap. Currently this means every field uses the Lucene engine.
+        - `unknown`: the reason was not recognized, for example a reason written by a newer node during a rolling upgrade.
+      type: string
+      enum:
+        - no_off_heap_warmup
+        - unknown
+        - warm_tier_index
+    KnnWarmupShardCounts:
+      description: Shard counts for one index's warmup. `skipped` is a subset of `successful`.
+      type: object
+      properties:
+        total:
+          $ref: '_common.yaml#/components/schemas/uint'
+        successful:
+          $ref: '_common.yaml#/components/schemas/uint'
+        skipped:
+          $ref: '_common.yaml#/components/schemas/uint'
+        failed:
+          $ref: '_common.yaml#/components/schemas/uint'
+      required:
+        - failed
+        - skipped
+        - successful
+        - total
+    KnnWarmupIndexStats:
+      description: |-
+        Warmup result for one index. `skip_reasons` is returned only when at least one of the
+        index's shards was skipped. `skipped_fields` lists the k-NN fields that were not loaded,
+        including on a mixed-engine index whose warmup itself ran.
+      type: object
+      properties:
+        _shards:
+          description: Shard counts for this index. `skipped` is a subset of `successful`.
+          $ref: '#/components/schemas/KnnWarmupShardCounts'
+        skip_reasons:
+          description: Distinct reasons this index's shards were skipped.
+          type: array
+          x-version-added: 3.11.0
+          items:
+            $ref: '#/components/schemas/KnnWarmupSkipReason'
+        skipped_fields:
+          description: |-
+            Names of the k-NN fields that were not loaded. An engine that does not create custom
+            segment files, currently Lucene, has nothing to load off-heap.
+          type: array
+          x-version-added: 3.11.0
+          items:
+            type: string
     KnnStatName:
       type: string
       enum:
