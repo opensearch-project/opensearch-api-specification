@@ -1261,14 +1261,20 @@ components:
           required:
             - buckets
     CompositeBucket:
-      allOf:
-        - $ref: '#/components/schemas/MultiBucketBase'
-        - type: object
-          properties:
-            key:
-              $ref: '#/components/schemas/CompositeAggregateKey'
-          required:
-            - key
+      type: object
+      properties:
+        key:
+          $ref: '#/components/schemas/CompositeAggregateKey'
+        doc_count:
+          type: integer
+          format: int64
+      additionalProperties:
+        title: aggregations
+        description: Nested aggregations.
+        $ref: '#/components/schemas/Aggregate'
+      required:
+        - doc_count
+        - key
     ScriptedMetricAggregate:
       allOf:
         - $ref: '#/components/schemas/AggregateBase'
@@ -1996,6 +2002,17 @@ components:
               $ref: '_common.yaml#/components/schemas/DurationLarge'
             fixed_interval:
               $ref: '_common.yaml#/components/schemas/DurationLarge'
+            interval:
+              description: |-
+                Deprecated. Parsed as a calendar interval if possible, otherwise as a fixed interval.
+                A number is interpreted as a fixed interval in milliseconds.
+              oneOf:
+                - $ref: '_common.yaml#/components/schemas/DurationLarge'
+                - type: integer
+                  format: int64
+              deprecated: true
+              x-version-deprecated: '1.0'
+              x-deprecation-message: Use `calendar_interval` or `fixed_interval` instead.
             offset:
               $ref: '_common.yaml#/components/schemas/Duration'
             time_zone:
