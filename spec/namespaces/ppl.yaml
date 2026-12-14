@@ -22,6 +22,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/ppl.query@200'
+        '206':
+          $ref: '#/components/responses/ppl.query@206'
   /_plugins/_ppl/_explain:
     post:
       operationId: ppl.explain.0
@@ -152,6 +154,13 @@ components:
   responses:
     ppl.query@200:
       description: Returns query results and metadata.
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/sql._common.yaml#/components/schemas/QueryResponse'
+    ppl.query@206:
+      description: Returns query results that are incomplete, for example because some shards did not respond. The `warnings` array describes what is missing.
+      x-version-added: '3.11'
       content:
         application/json:
           schema:
