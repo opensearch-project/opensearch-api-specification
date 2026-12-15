@@ -8,6 +8,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Added specs for UBI plugin endpoints ([#845](https://github.com/opensearch-project/opensearch-api-specification/pull/845))
 
 ### Fixed
+- Fixed `indices.exists_template`, `indices.exists_index_template` and `cluster.exists_component_template` to declare the `404` response returned when the template does not exist ([#1403](https://github.com/opensearch-project/opensearch-api-specification/pull/1403))
 - Fixed `indices.close` and `indices.open` to document the `400` response returned when no index is specified ([#1235](https://github.com/opensearch-project/opensearch-api-specification/pull/1235))
 
 - Fixed `cluster.describe_settings` to declare a `400` error response ([#1361](https://github.com/opensearch-project/opensearch-api-specification/pull/1361))
