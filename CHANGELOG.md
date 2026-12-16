@@ -17,6 +17,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Fixed `CompositeBucket` to validate the object-valued `key` of composite aggregation buckets instead of rejecting it as a sub-aggregation ([#1367](https://github.com/opensearch-project/opensearch-api-specification/pull/1367))
 - Introduced `IndexRoutingAllocationBase` as a parent one for `IndexRoutingAllocation` and `NodeInfoSettingsClusterRoutingAllocation` ([#1370](https://github.com/opensearch-project/opensearch-api-specification/pull/1370))
 - Introduced `ActionGroupBase` as a parent one for `ActionGroup` and `CreateActionGroupParams` ([#1389](https://github.com/opensearch-project/opensearch-api-specification/pull/1389))
+- Fixed `expand`, `lenient` and `updateable` on the `synonym` and `synonym_graph` token filters to be `StringifiedBoolean`, since the Get Index Settings API returns them as strings ([#1393](https://github.com/opensearch-project/opensearch-api-specification/pull/1393))
 - Fixed tokenizer schemas that marked optional parameters as required, so a tokenizer defined with only its `type` now validates: `char_group`, `edge_ngram`, `icu_tokenizer`, `keyword`, `kuromoji_tokenizer`, `ngram` and `path_hierarchy` ([#1014](https://github.com/opensearch-project/opensearch-api-specification/pull/1014))
 - Removed duplicate `id` and `query` declarations from `TermsLookup` properties; they are declared only in its `oneOf` branches, so client generators no longer emit duplicate members ([#1388](https://github.com/opensearch-project/opensearch-api-specification/pull/1388))
 
