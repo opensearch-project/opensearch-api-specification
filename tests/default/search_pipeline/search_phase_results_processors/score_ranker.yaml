@@ -12,6 +12,11 @@ epilogues:
       id: spec-test-score-ranker-pipeline
     method: DELETE
     status: [200, 404]
+  - path: /_search/pipeline/{id}
+    parameters:
+      id: spec-test-score-ranker-weights-pipeline
+    method: DELETE
+    status: [200, 404]
 
 chapters:
   - synopsis: Create a pipeline with a score ranker processor.
@@ -40,3 +45,25 @@ chapters:
                 combination:
                   technique: rrf
                   rank_constant: 40
+  - synopsis: Create a pipeline with a score ranker processor that uses combination weights.
+    version: '>=3.1'
+    path: /_search/pipeline/{id}
+    method: PUT
+    parameters:
+      id: spec-test-score-ranker-weights-pipeline
+    request:
+      payload:
+        description: Example pipeline for testing score ranker combination weights.
+        phase_results_processors:
+          - score-ranker-processor:
+              combination:
+                technique: rrf
+                rank_constant: 40
+                parameters:
+                  weights:
+                    - 0.3
+                    - 0.7
+    response:
+      status: 200
+      payload:
+        acknowledged: true
