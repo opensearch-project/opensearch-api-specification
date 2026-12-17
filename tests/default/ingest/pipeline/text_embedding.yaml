@@ -7,6 +7,9 @@ epilogues:
   - path: /_ingest/pipeline/books_pipeline
     method: DELETE
     status: [200, 404]
+  - path: /_ingest/pipeline/books_sparse_pipeline
+    method: DELETE
+    status: [200, 404]
 version: '>= 2.11'
 chapters:
   - synopsis: Create ingest pipeline for text embedding.
@@ -33,3 +36,41 @@ chapters:
       id: books_pipeline
     response:
       status: 200
+  - synopsis: Create ingest pipeline for text embedding with `skip_existing`.
+    version: '>= 3.0'
+    path: /_ingest/pipeline/{id}
+    method: PUT
+    parameters:
+      id: books_pipeline
+    request:
+      payload:
+        description: Extracts text from field and embeds it, reusing existing embeddings.
+        processors:
+          - text_embedding:
+              model_id: text-embedding-model
+              field_map:
+                text: passage_embedding
+              skip_existing: true
+    response:
+      status: 200
+      payload:
+        acknowledged: true
+  - synopsis: Create ingest pipeline for sparse encoding with `skip_existing`.
+    version: '>= 3.0'
+    path: /_ingest/pipeline/{id}
+    method: PUT
+    parameters:
+      id: books_sparse_pipeline
+    request:
+      payload:
+        description: Extracts text from field and encodes it, reusing existing sparse vectors.
+        processors:
+          - sparse_encoding:
+              model_id: sparse-encoding-model
+              field_map:
+                text: passage_sparse
+              skip_existing: true
+    response:
+      status: 200
+      payload:
+        acknowledged: true
