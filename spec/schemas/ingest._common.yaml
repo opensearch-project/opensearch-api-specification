@@ -97,6 +97,9 @@ components:
           $ref: '#/components/schemas/PipelineProcessor'
         drop:
           $ref: '#/components/schemas/DropProcessor'
+        terminate:
+          $ref: '#/components/schemas/TerminateProcessor'
+          x-version-added: '3.11'
         circle:
           $ref: '#/components/schemas/CircleProcessor'
         text_embedding:
@@ -792,6 +795,15 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProcessorBase'
         - type: object
+    TerminateProcessor:
+      description: |-
+        Ends the pipeline that it runs in: the processors that follow it in that pipeline are skipped, and the document is indexed as if the pipeline had finished.
+        Unlike `drop`, the document is not discarded, and unlike `fail`, this is not an error.
+        A pipeline that called this one with the `pipeline` processor carries on, and the `final_pipeline` of the index still runs.
+        Inside a `foreach` processor, the loop still finishes all its iterations before the pipeline ends.
+      allOf:
+        - $ref: '#/components/schemas/ProcessorBase'
+        - type: object
     CircleProcessor:
       allOf:
         - $ref: '#/components/schemas/ProcessorBase'
@@ -835,6 +847,10 @@ components:
             batch_size:
               type: integer
               format: int32
+            skip_existing:
+              description: Whether to skip generating an embedding when the target field already exists and the source text has not changed. Default is false.
+              type: boolean
+              x-version-added: '3.0'
           required:
             - field_map
             - model_id
@@ -854,6 +870,10 @@ components:
             batch_size:
               type: integer
               format: int32
+            skip_existing:
+              description: Whether to skip generating sparse vectors when the target field already exists and the source text has not changed. Default is false.
+              type: boolean
+              x-version-added: '3.0'
           required:
             - field_map
             - model_id
@@ -870,6 +890,10 @@ components:
               type: object
               additionalProperties:
                 type: string
+            skip_existing:
+              description: Whether to skip generating an embedding when the target field already exists and the mapped text and image fields have not changed. Default is false.
+              type: boolean
+              x-version-added: '3.0'
           required:
             - field_map
             - model_id
