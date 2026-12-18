@@ -215,6 +215,7 @@ The linter also checks how schemas combine `allOf`, `oneOf` and `anyOf`, so that
 - **Error:** a `oneOf`/`anyOf` that can't be classified, typically an untitled, untagged union of objects. Give every branch a `title`, or add a `discriminator`. The unions that already existed when the check was added are listed in [spec/_unclassified_unions.yaml](spec/_unclassified_unions.yaml) and are skipped.
 - **Error:** a union in `spec/_unclassified_unions.yaml` that is now classified. Remove it from the list, so the list only shrinks.
 - **Error:** `allOf` members that declare the same property with different types, e.g. `integer` in one and `string` in another.
+- **Error:** an `anyOf` member of an `allOf` none of whose branches requires anything (`anyOf: [{properties: {field}}, {properties: {script}}]`). It constrains nothing; declare its properties as optional properties of the object.
 - **Warning:** properties declared next to `allOf`/`oneOf`/`anyOf`. The bundled spec rewrites them into an `allOf` member, but writing them that way in the first place is clearer.
 
 ### Spec Tester

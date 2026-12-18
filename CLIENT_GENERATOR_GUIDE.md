@@ -129,15 +129,22 @@ Apply these rules before merging or classifying anything.
 - **N2, unions as allOf members.** An `allOf` member that is itself a `oneOf` or `anyOf` is a separate constraint. The result is the object part combined with every union: `allOf: [X, {oneOf: [A, B]}, {oneOf: [C, D]}]` means `X ∧ (A ∨ B) ∧ (C ∨ D)`. Generators MUST NOT drop a union member, and MUST NOT concatenate several union members into one union (`A ∨ B ∨ C ∨ D`).
 
   ```yaml
-  # _common.aggregations.yaml, MetricAggregationBase: missing, plus field and/or script
-  MetricAggregationBase:
+  # wlm._common.yaml, WorkloadGroupResourceLimits: memory and/or cpu
+  WorkloadGroupResourceLimits:
     allOf:
-      - type: object
-        properties: { missing: { $ref: '_common.yaml#/components/schemas/FieldValue' } }
+      - $ref: '#/components/schemas/ResourceLimitsSchema'   # memory, cpu
       - anyOf:
-          - properties: { field: { $ref: '_common.yaml#/components/schemas/Field' } }
-          - properties: { script: { $ref: '_common.yaml#/components/schemas/Script' } }
+          - { type: object, required: [memory] }
+          - { type: object, required: [cpu] }
   ```
+
+  Spec authors don't write a union member that constrains nothing: an `anyOf` none of whose branches requires anything accepts every object, so its properties are written as optional properties of the object instead (`MetricAggregationBase` is `{ missing, field, script }`). The spec linter rejects it.
+
+  Containers (exactly one of several variants, U2) are written one of two ways, each of which survives a generator that reads only part of the schema:
+  - **Without shared fields:** the variants are the object's optional properties, with `minProperties: 1` and `maxProperties: 1` (`QueryContainer`). There is no union to drop.
+  - **With shared fields:** `allOf: [ $ref Shared, { oneOf: [ one branch per variant, each declaring its own property and requiring it ] } ]` (`AggregationContainer`, with `meta` shared; sub-aggregations, `aggregations` and `aggs`, belong to the bucket aggregation branches). Each branch carries its variant, so a generator that renders only the `oneOf` still has every variant.
+
+  Not variants as optional properties next to shared ones, plus `oneOf: [ { required: [key] }, … ]`: OpenAPI has no way to mark the shared fields apart from the variants, so the variants would sit in an object part next to a union, and a generator that renders only the union would lose them all.
 
 - **N3, resolve branches before classifying.** Before deciding what kind of union a `oneOf`/`anyOf` is (see [Classifying Unions](#classifying-unions)), resolve each branch: follow `$ref`, then apply N1, N2 and the merge rules. Classify the resolved branch, not its raw form. For example, most branches of `AggregationContainer` are a `$ref` to an `allOf` such as `AutoDateHistogramAggregation: allOf: [BucketAggregationBase, {properties: {auto_date_histogram: …}, required: [auto_date_histogram]}]`. Resolved, each branch still has exactly one required key.
 - **N4, annotations.** `title`, `description`, `x-version-added`, `x-version-deprecated`, `unevaluatedProperties` and similar annotations do not change the shape of a type.
@@ -154,8 +161,8 @@ After normalization, classify each `oneOf`/`anyOf` with the first rule that matc
 | Class | Test | Examples |
 |---|---|---|
 | **U1, internally tagged** | A `discriminator` is present. | `Property`, `Analyzer` |
-| **U2, externally tagged container** | Every resolved branch has exactly one required property, the names differ across branches, and each value is an object (an empty schema such as `gt: {}` doesn't count). The non-union members of the surrounding `allOf` are fields shared by every variant. | `AggregationContainer` (shared `meta`, sub-aggregations), `RequestProcessor`, `ResponseProcessor` |
-| **U3, presence constraint** | The union is a member of an `allOf`, and every branch only makes properties of the `allOf`'s object part required, or adds optional properties. The union constrains which fields are set; it does not define variants. Check U3 before U2: a union that matches both (each branch requires one property the object part declares, as in `IntervalsRange`'s `gt`/`gte`) is U3. The object part includes the properties of enclosing `allOf` members and union branches, a branch may contain unions that are U3 themselves, and, when no other class applies, branches may require properties they declare themselves, as long as each requires exactly one and no two the same one (exactly one of `field` / `script`). Branches that each require several properties they declare (`Point`: `type` and `coordinates`) are variants, not a constraint. | `TermsLookup` (`id` or `query`), `MetricAggregationBase` (`field` and/or `script`, both optional) |
+| **U2, externally tagged container** | Every resolved branch has exactly one required property, the names differ across branches, and each value is an object (an empty schema such as `gt: {}` doesn't count). The non-union members of the surrounding `allOf` are fields shared by every variant. | `AggregationContainer` (shared `meta`), `RequestProcessor`, `ResponseProcessor` |
+| **U3, presence constraint** | The union is a member of an `allOf`, and every branch only makes properties of the `allOf`'s object part required, or adds optional properties. The union constrains which fields are set; it does not define variants. Check U3 before U2: a union that matches both (each branch requires one property the object part declares, as in `IntervalsRange`'s `gt`/`gte`) is U3. The object part includes the properties of enclosing `allOf` members and union branches, a branch may contain unions that are U3 themselves, and, when no other class applies, branches may require properties they declare themselves, as long as each requires exactly one and no two the same one (exactly one of `field` / `script`). Branches that each require several properties they declare (`Point`: `type` and `coordinates`) are variants, not a constraint. | `TermsLookup` (`id` or `query`), `WorkloadGroupResourceLimits` (`memory` and/or `cpu`) |
 | **U4, titled union** | *Every* branch has a `title`, which names the variant. A union where only some branches are titled does not qualify. | `TermsQueryField`, `node_id_or_metric` (see [Duplicate Paths](#duplicate-paths)) |
 | **U5, scalar union** | Every branch is a scalar, an enum, `null`, an array, or a union of these. | `Fields`, `FieldValue`, `ExpandWildcards` |
 | **U5a, one or many** | Two branches: `T` and an array of the same `T`, where `T` is not a scalar. | `BoolQuery.must` (`QueryContainer` or `QueryContainer[]`), `Sort` |
@@ -203,7 +210,7 @@ export type TermsLookup = {
   id?: Id; index: IndexName; path: Field; query?: QueryContainer; routing?: Routing; store?: boolean;
 } & ({ id: Id } | { query: QueryContainer })
 
-export type MetricAggregationBase = { missing?: FieldValue } & ({ field?: Field } | { script?: Script })
+export type WorkloadGroupResourceLimits = ResourceLimitsSchema & ({ memory: number } | { cpu: number })
 ```
 
 ### Conformance Levels
@@ -213,4 +220,4 @@ export type MetricAggregationBase = { missing?: FieldValue } & ({ field?: Field 
 A generator that flattens unions (M4) can meet Level 1 without meeting Level 2.
 
 ### Testing a Generator
-Generators SHOULD have tests that render each shape in this section from a small spec and check the result: at least N1 (`TermsLookup`), N2 with an `anyOf` member (`MetricAggregationBase`), N2 with two union members, U2 (`AggregationContainer`, including a `$ref` branch), and an M3 conflict. Running the tests against the bundled spec in CI, before generated code is published, catches spec changes that introduce a new shape.
+Generators SHOULD have tests that render each shape in this section from a small spec and check the result: at least N1 (`TermsLookup`), N2 with an `anyOf` member (`WorkloadGroupResourceLimits`), N2 with two union members, U2 (`AggregationContainer`, including a `$ref` branch), and an M3 conflict. Running the tests against the bundled spec in CI, before generated code is published, catches spec changes that introduce a new shape.
