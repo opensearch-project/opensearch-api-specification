@@ -8,6 +8,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Added specs for UBI plugin endpoints ([#845](https://github.com/opensearch-project/opensearch-api-specification/pull/845))
 
 ### Fixed
+- Fixed `ScoreNormalization` to include the `rrf` technique and `parameters.rank_constant`, and `ScoreRankerCombination` to include `parameters.weights`, with spec tests ([#1401](https://github.com/opensearch-project/opensearch-api-specification/pull/1401))
 - Fixed `indices.exists_template`, `indices.exists_index_template` and `cluster.exists_component_template` to declare the `404` response returned when the template does not exist ([#1403](https://github.com/opensearch-project/opensearch-api-specification/pull/1403))
 - Fixed `indices.close` and `indices.open` to document the `400` response returned when no index is specified ([#1235](https://github.com/opensearch-project/opensearch-api-specification/pull/1235))
 
@@ -22,6 +23,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Removed duplicate `id` and `query` declarations from `TermsLookup` properties; they are declared only in its `oneOf` branches, so client generators no longer emit duplicate members ([#1388](https://github.com/opensearch-project/opensearch-api-specification/pull/1388))
 
 ### Added
+- Added `fusion` and `weights` to `HybridQuery` for fusion mode, introduced in OpenSearch 3.10, with spec tests ([#1401](https://github.com/opensearch-project/opensearch-api-specification/pull/1401))
 - Added `skip_existing` to the `text_embedding`, `sparse_encoding` and `text_image_embedding` ingest processors (3.0+) ([#1254](https://github.com/opensearch-project/opensearch-api-specification/pull/1254))
 - Added per-index skip status to the k-NN warmup response. `indices.<index>.skip_reasons` is `warm_tier_index`, `no_off_heap_warmup`, or `unknown`, and `indices.<index>.skipped_fields` lists k-NN fields that were not loaded ([#1245](https://github.com/opensearch-project/opensearch-api-specification/pull/1245))
 - Added the Security API key operations for creating, listing, and revoking API keys ([#1129](https://github.com/opensearch-project/opensearch-api-specification/pull/1129))
