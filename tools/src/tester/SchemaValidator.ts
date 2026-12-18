@@ -28,7 +28,8 @@ const ADDITIONAL_KEYWORDS = [
   'x-protobuf-required',
   'x-non-exhaustive',
   'x-union-kind',
-  'x-variant-keys'
+  'x-variant-keys',
+  'x-type-arguments'
 ]
 
 export default class SchemaValidator {
