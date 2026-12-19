@@ -8,6 +8,24 @@ distributions:
 prologues:
   - path: /movies
     method: PUT
+    request:
+      payload:
+        settings:
+          number_of_shards: 1
+          number_of_replicas: 0
+          index.sort.field: rank
+          index.sort.order: asc
+        mappings:
+          properties:
+            rank:
+              type: integer
+  - path: /movies/_doc/1
+    method: PUT
+    parameters:
+      refresh: true
+    request:
+      payload:
+        rank: 1
 epilogues:
   - path: /movies
     method: DELETE
@@ -27,7 +45,7 @@ chapters:
       human: true
     response:
       status: 200
-  - synopsis: Get details about Lucene segments inside the specified index.
+  - synopsis: Get segment sort metadata for the sorted index.
     path: /{index}/_segments
     method: GET
     parameters:
@@ -36,3 +54,14 @@ chapters:
       allow_no_indices: false
     response:
       status: 200
+      payload:
+        indices:
+          movies:
+            shards:
+              '0':
+                - segments:
+                    _0:
+                      sort:
+                        - field: rank
+                          mode: min
+                          reverse: false
