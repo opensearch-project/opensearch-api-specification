@@ -1,0 +1,76 @@
+$schema: ../../../json_schemas/test_story.schema.yaml
+
+description: Drain and finish a cluster deployment.
+version: '>= 3.9'
+prologues:
+  - path: /_cluster/deployment/{deployment_id}/{action}
+    method: POST
+    parameters:
+      deployment_id: api-spec-1379-deployment-d6a83b42
+      action: finish
+    status: [200]
+epilogues:
+  - path: /_cluster/deployment/{deployment_id}/{action}
+    method: POST
+    parameters:
+      deployment_id: api-spec-1379-deployment-d6a83b42
+      action: finish
+    status: [200]
+chapters:
+  - synopsis: Drain a deployment using an attribute that matches no node.
+    path: /_cluster/deployment/{deployment_id}/{action}
+    method: POST
+    parameters:
+      deployment_id: api-spec-1379-deployment-d6a83b42
+      action: drain
+    request:
+      payload:
+        attributes:
+          api_spec_deployment_d6a83b42: unmatched-d6a83b42
+    response:
+      status: 200
+      payload:
+        acknowledged: true
+  - synopsis: List deployments and verify the draining deployment.
+    path: /_cluster/deployment
+    method: GET
+    response:
+      status: 200
+      payload:
+        deployments:
+          api-spec-1379-deployment-d6a83b42:
+            state: DRAIN
+            attributes:
+              api_spec_deployment_d6a83b42: unmatched-d6a83b42
+  - synopsis: Get the draining deployment by ID.
+    path: /_cluster/deployment/{deployment_id}
+    method: GET
+    parameters:
+      deployment_id: api-spec-1379-deployment-d6a83b42
+    response:
+      status: 200
+      payload:
+        deployments:
+          api-spec-1379-deployment-d6a83b42:
+            state: DRAIN
+            attributes:
+              api_spec_deployment_d6a83b42: unmatched-d6a83b42
+  - synopsis: Finish the deployment without a request body.
+    path: /_cluster/deployment/{deployment_id}/{action}
+    method: POST
+    parameters:
+      deployment_id: api-spec-1379-deployment-d6a83b42
+      action: finish
+    response:
+      status: 200
+      payload:
+        acknowledged: true
+  - synopsis: Verify that a finished deployment returns an empty deployments object.
+    path: /_cluster/deployment/{deployment_id}
+    method: GET
+    parameters:
+      deployment_id: api-spec-1379-deployment-d6a83b42
+    response:
+      status: 200
+      payload:
+        deployments: {}

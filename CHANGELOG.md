@@ -24,6 +24,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Added
 - Added `fusion` and `weights` to `HybridQuery` for fusion mode, introduced in OpenSearch 3.10, with spec tests ([#1401](https://github.com/opensearch-project/opensearch-api-specification/pull/1401))
+- Added the cluster deployment APIs for listing, retrieving, draining, and finishing deployments (OpenSearch 3.9+) ([#1404](https://github.com/opensearch-project/opensearch-api-specification/pull/1404))
 - Added `skip_existing` to the `text_embedding`, `sparse_encoding` and `text_image_embedding` ingest processors (3.0+) ([#1254](https://github.com/opensearch-project/opensearch-api-specification/pull/1254))
 - Added per-index skip status to the k-NN warmup response. `indices.<index>.skip_reasons` is `warm_tier_index`, `no_off_heap_warmup`, or `unknown`, and `indices.<index>.skipped_fields` lists k-NN fields that were not loaded ([#1245](https://github.com/opensearch-project/opensearch-api-specification/pull/1245))
 - Added the Security API key operations for creating, listing, and revoking API keys ([#1129](https://github.com/opensearch-project/opensearch-api-specification/pull/1129))
