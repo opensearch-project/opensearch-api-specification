@@ -463,13 +463,25 @@ components:
       properties:
         technique:
           $ref: '#/components/schemas/ScoreNormalizationTechnique'
+        parameters:
+          $ref: '#/components/schemas/ScoreNormalizationParameters'
+          x-version-added: '3.0'
+    ScoreNormalizationParameters:
+      type: object
+      properties:
+        rank_constant:
+          description: The constant added to each document's rank when the normalization technique is `rrf`.
+          type: integer
+          format: int32
+          minimum: 1
     ScoreNormalizationTechnique:
       type: string
       description: |-
-        The score normalization technique. `z_score` is available since OpenSearch 3.0 and can only be combined with the `arithmetic_mean` combination technique.
+        The score normalization technique. `rrf` is available since OpenSearch 2.19. `z_score` is available since OpenSearch 3.0 and can only be combined with the `arithmetic_mean` combination technique.
       enum:
         - l2
         - min_max
+        - rrf
         - z_score
     ScoreCombination:
       type: object
@@ -508,6 +520,10 @@ components:
           type: integer
           format: int32
           minimum: 1
+        parameters:
+          description: Combination parameters. `weights` holds one weight per sub-query of the hybrid query.
+          $ref: '#/components/schemas/ScoreCombinationParameters'
+          x-version-added: '3.1'
       required:
         - technique
     ScoreRankerCombinationTechnique:

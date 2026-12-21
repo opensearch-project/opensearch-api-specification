@@ -84,6 +84,9 @@ components:
           $ref: '#/components/schemas/UppercaseProcessor'
         urldecode:
           $ref: '#/components/schemas/UrlDecodeProcessor'
+        uri_parts:
+          $ref: '#/components/schemas/UriPartsProcessor'
+          x-version-added: '3.11'
         bytes:
           $ref: '#/components/schemas/BytesProcessor'
         dissect:
@@ -94,6 +97,9 @@ components:
           $ref: '#/components/schemas/PipelineProcessor'
         drop:
           $ref: '#/components/schemas/DropProcessor'
+        terminate:
+          $ref: '#/components/schemas/TerminateProcessor'
+          x-version-added: '3.11'
         circle:
           $ref: '#/components/schemas/CircleProcessor'
         text_embedding:
@@ -695,6 +701,37 @@ components:
               $ref: '_common.yaml#/components/schemas/Field'
           required:
             - field
+    UriPartsProcessor:
+      description: |-
+        Parses a URI and writes its parts to `target_field`: `original`, `scheme`, `domain`, `port`, `path`, `extension`, `query`, `fragment`, `user_info`, `username` and `password`.
+        A part that is absent or empty is omitted. `port` is an integer, every other part is a string, and for an IPv6 host `domain` keeps its brackets. `path`, `query`, `fragment`, `user_info`, `username` and `password` are not percent-decoded.
+      allOf:
+        - $ref: '#/components/schemas/ProcessorBase'
+        - type: object
+          properties:
+            field:
+              description: The field that contains the URI. The processor fails if the field is missing or `null` (unless `ignore_missing` is `true`), or if the value is not a string, is empty, is not a valid URI, is an opaque URI such as `mailto:`, or has a port above 65535.
+              $ref: '_common.yaml#/components/schemas/Field'
+            ignore_missing:
+              description: If `true` and `field` does not exist or is `null`, the processor quietly exits without modifying the document.
+              type: boolean
+              default: false
+            keep_original:
+              description: If `true`, the processor copies the URI as it was given to `<target_field>.original`.
+              type: boolean
+              default: true
+            remove_if_successful:
+              description: |-
+                If `true`, the processor removes `field` after it parses the URI.
+                The pipeline cannot be created if `field` is the same as `target_field` or is nested in it.
+              type: boolean
+              default: false
+            target_field:
+              description: The field that receives the parts of the URI. The processor replaces an existing value of this field.
+              $ref: '_common.yaml#/components/schemas/Field'
+              default: url
+          required:
+            - field
     BytesProcessor:
       allOf:
         - $ref: '#/components/schemas/ProcessorBase'
@@ -758,6 +795,15 @@ components:
       allOf:
         - $ref: '#/components/schemas/ProcessorBase'
         - type: object
+    TerminateProcessor:
+      description: |-
+        Ends the pipeline that it runs in: the processors that follow it in that pipeline are skipped, and the document is indexed as if the pipeline had finished.
+        Unlike `drop`, the document is not discarded, and unlike `fail`, this is not an error.
+        A pipeline that called this one with the `pipeline` processor carries on, and the `final_pipeline` of the index still runs.
+        Inside a `foreach` processor, the loop still finishes all its iterations before the pipeline ends.
+      allOf:
+        - $ref: '#/components/schemas/ProcessorBase'
+        - type: object
     CircleProcessor:
       allOf:
         - $ref: '#/components/schemas/ProcessorBase'
@@ -801,6 +847,10 @@ components:
             batch_size:
               type: integer
               format: int32
+            skip_existing:
+              description: Whether to skip generating an embedding when the target field already exists and the source text has not changed. Default is false.
+              type: boolean
+              x-version-added: '3.0'
           required:
             - field_map
             - model_id
@@ -820,6 +870,10 @@ components:
             batch_size:
               type: integer
               format: int32
+            skip_existing:
+              description: Whether to skip generating sparse vectors when the target field already exists and the source text has not changed. Default is false.
+              type: boolean
+              x-version-added: '3.0'
           required:
             - field_map
             - model_id
@@ -836,6 +890,10 @@ components:
               type: object
               additionalProperties:
                 type: string
+            skip_existing:
+              description: Whether to skip generating an embedding when the target field already exists and the mapped text and image fields have not changed. Default is false.
+              type: boolean
+              x-version-added: '3.0'
           required:
             - field_map
             - model_id

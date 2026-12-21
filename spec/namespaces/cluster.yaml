@@ -83,6 +83,46 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/cluster.put_decommission_awareness@200'
+  /_cluster/deployment:
+    get:
+      operationId: cluster.get_deployment.0
+      x-operation-group: cluster.get_deployment
+      tags:
+        - Cluster
+      x-version-added: '3.9'
+      description: Returns current cluster deployments, optionally filtered by deployment ID. A missing or finished deployment ID returns an empty deployments object.
+      responses:
+        '200':
+          $ref: '#/components/responses/cluster.get_deployment@200'
+  /_cluster/deployment/{deployment_id}:
+    get:
+      operationId: cluster.get_deployment.1
+      x-operation-group: cluster.get_deployment
+      tags:
+        - Cluster
+      x-version-added: '3.9'
+      description: Returns current cluster deployments, optionally filtered by deployment ID. A missing or finished deployment ID returns an empty deployments object.
+      parameters:
+        - $ref: '#/components/parameters/cluster.get_deployment::path.deployment_id'
+      responses:
+        '200':
+          $ref: '#/components/responses/cluster.get_deployment@200'
+  /_cluster/deployment/{deployment_id}/{action}:
+    post:
+      operationId: cluster.transition_deployment.0
+      x-operation-group: cluster.transition_deployment
+      tags:
+        - Cluster
+      x-version-added: '3.9'
+      description: Drains nodes matching the supplied attributes or finishes a deployment. Finishing a missing deployment succeeds.
+      parameters:
+        - $ref: '#/components/parameters/cluster.transition_deployment::path.action'
+        - $ref: '#/components/parameters/cluster.transition_deployment::path.deployment_id'
+      requestBody:
+        $ref: '#/components/requestBodies/cluster.transition_deployment'
+      responses:
+        '200':
+          $ref: '#/components/responses/cluster.transition_deployment@200'
   /_cluster/health:
     get:
       operationId: cluster.health.0
@@ -541,6 +581,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/cluster.exists_component_template@200'
+        '404':
+          $ref: '#/components/responses/cluster.exists_component_template@404'
     post:
       operationId: cluster.put_component_template.0
       x-operation-group: cluster.put_component_template
@@ -697,6 +739,13 @@ components:
                 items:
                   $ref: '../schemas/cluster.reroute.yaml#/components/schemas/Command'
             description: The definition of `commands` to perform (`move`, `cancel`, `allocate`)
+    cluster.transition_deployment:
+      description: Required for `drain`. Omit the body for `finish`.
+      required: false
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/cluster.deployment.yaml#/components/schemas/TransitionDeploymentRequest'
   responses:
     cluster.allocation_explain@200:
       content:
@@ -787,6 +836,9 @@ components:
     cluster.exists_component_template@200:
       content:
         application/json: {}
+    cluster.exists_component_template@404:
+      content:
+        application/json: {}
     cluster.get_component_template@200:
       content:
         application/json:
@@ -826,6 +878,11 @@ components:
         application/json:
           schema:
             $ref: '../schemas/_common.yaml#/components/schemas/ErrorResponseBase'
+    cluster.get_deployment@200:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/cluster.deployment.yaml#/components/schemas/GetDeploymentResponse'
     cluster.get_settings@200:
       content:
         application/json:
@@ -965,6 +1022,11 @@ components:
                   - cluster_uuid
                   - status
                   - timestamp
+    cluster.transition_deployment@200:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/_common.yaml#/components/schemas/AcknowledgedResponseBase'
   parameters:
     cluster.allocation_explain::query.include_disk_info:
       in: query
@@ -1130,6 +1192,14 @@ components:
       style: form
       explode: false
       x-version-added: '3.10'
+    cluster.get_deployment::path.deployment_id:
+      name: deployment_id
+      in: path
+      required: true
+      description: The deployment ID.
+      schema:
+        type: string
+      style: simple
     cluster.get_settings::query.cluster_manager_timeout:
       name: cluster_manager_timeout
       description: The amount of time to wait for a response from the cluster manager node. For more information about supported time units, see [Common parameters](https://docs.opensearch.org/latest/api-reference/common-parameters/#time-units).
@@ -1636,3 +1706,19 @@ components:
       schema:
         $ref: '../schemas/_common.yaml#/components/schemas/Duration'
       style: form
+    cluster.transition_deployment::path.action:
+      name: action
+      in: path
+      required: true
+      description: The deployment action.
+      schema:
+        $ref: '../schemas/cluster.deployment.yaml#/components/schemas/DeploymentAction'
+      style: simple
+    cluster.transition_deployment::path.deployment_id:
+      name: deployment_id
+      in: path
+      required: true
+      description: The deployment ID. For `drain`, it must not start with an underscore or contain whitespace.
+      schema:
+        type: string
+      style: simple

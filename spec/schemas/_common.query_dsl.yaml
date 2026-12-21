@@ -922,6 +922,62 @@ components:
             filter:
               $ref: '#/components/schemas/QueryContainer'
               x-version-added: '3.0'
+            weights:
+              description: |-
+                The weights applied to the sub-queries when their scores are combined,
+                one for each sub-query, in the same order as `queries`.
+                Can't be combined with `fusion.combination.parameters.weights`.
+                An explicit `null` is treated as if the field were omitted.
+              oneOf:
+                - type: array
+                  items:
+                    type: number
+                    format: float
+                  minItems: 1
+                - type: 'null'
+              x-version-added: '3.10'
+            fusion:
+              $ref: '#/components/schemas/HybridFusion'
+              x-version-added: '3.10'
+    HybridFusion:
+      description: |-
+        Runs the hybrid query in fusion mode, in which the sub-query scores are normalized and combined
+        on the coordinating node. Specified either as the string `pipeline`, to read the configuration
+        from a search pipeline, or as an inline configuration.
+      oneOf:
+        - title: source
+          $ref: '#/components/schemas/HybridFusionSource'
+        - title: config
+          $ref: '#/components/schemas/HybridFusionConfig'
+    HybridFusionSource:
+      description: Where the normalization and combination configuration is read from.
+      type: string
+      enum:
+        - pipeline
+    HybridFusionConfig:
+      type: object
+      properties:
+        normalization:
+          $ref: 'search_pipeline._common.yaml#/components/schemas/ScoreNormalization'
+        combination:
+          $ref: '#/components/schemas/HybridFusionCombination'
+        window_size:
+          description: The number of results that each sub-query contributes to fusion.
+          type: integer
+          format: int32
+          minimum: 1
+        source:
+          description: Set to `pipeline` to read the normalization and combination from the search pipeline. Can't be combined with inline `normalization` or `combination`.
+          $ref: '#/components/schemas/HybridFusionSource'
+    HybridFusionCombination:
+      description: |-
+        The score combination configuration, in the form used by either the normalization processor
+        or the score ranker processor.
+      oneOf:
+        - title: score
+          $ref: 'search_pipeline._common.yaml#/components/schemas/ScoreCombination'
+        - title: rank
+          $ref: 'search_pipeline._common.yaml#/components/schemas/ScoreRankerCombination'
     IdsQuery:
       allOf:
         - $ref: '#/components/schemas/QueryBase'
@@ -1125,17 +1181,45 @@ components:
               description: The filter for the k-NN search query.
               $ref: '#/components/schemas/QueryContainer'
             method_parameters:
-              type: object
-              x-version-added: '2.16'
-              additionalProperties: true
+              $ref: '#/components/schemas/KnnMethodParameters'
             rescore:
               $ref: '#/components/schemas/KnnQueryRescore'
               x-version-added: '2.17'
             expand_nested_docs:
               type: boolean
               x-version-added: '2.19'
+            ignore_unmapped:
+              $ref: '#/components/schemas/IgnoreUnmapped'
+              x-version-added: '2.11'
           required:
             - vector
+    KnnMethodParameters:
+      description: |-
+        Additional parameters for fine-tuning vector search.
+        `ef_search` sets the number of vectors to examine with HNSW.
+        `nprobes` sets the number of buckets to examine with IVF.
+        Starting with k-NN 3.9, engines may accept additional engine-specific parameters, so other keys are allowed.
+      type: object
+      x-version-added: '2.16'
+      additionalProperties: true
+      minProperties: 1
+      properties:
+        ef_search:
+          description: |-
+            The number of candidate vectors to examine during HNSW search.
+            Higher `ef_search` values improve recall at the cost of increased search latency.
+          type: integer
+          format: int32
+          minimum: 1
+          x-version-added: '2.16'
+        nprobes:
+          description: |-
+            The number of buckets to examine during Faiss IVF search.
+            Higher `nprobes` values improve recall at the cost of increased search latency.
+          type: integer
+          format: int32
+          minimum: 1
+          x-version-added: '2.16'
     KnnQueryRescore:
       oneOf:
         - title: enable
@@ -1527,9 +1611,7 @@ components:
               type: number
               format: float
             method_parameters:
-              type: object
-              x-version-added: '2.16'
-              additionalProperties: true
+              $ref: '#/components/schemas/KnnMethodParameters'
             max_distance:
               type: number
               format: float
