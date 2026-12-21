@@ -138,7 +138,7 @@ Apply these rules before merging or classifying anything.
           - { type: object, required: [cpu] }
   ```
 
-  Spec authors don't write a union member that constrains nothing: an `anyOf` none of whose branches requires anything accepts every object, so its properties are written as optional properties of the object instead (`MetricAggregationBase` is `{ missing, field, script }`). The spec linter rejects it.
+  Spec authors don't write a union member that is a weaker form of optional properties: an `anyOf` none of whose branches requires anything only checks the properties of one matching branch, so its properties are written as optional properties of the object instead (`MetricAggregationBase` is `{ missing, field, script }`). The spec linter rejects it.
 
   Containers (exactly one of several variants, U2) are written one of two ways, each of which survives a generator that reads only part of the schema:
   - **Without shared fields:** the variants are the object's optional properties, with `minProperties: 1` and `maxProperties: 1` (`QueryContainer`). There is no union to drop.

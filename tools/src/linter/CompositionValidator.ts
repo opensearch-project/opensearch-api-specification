@@ -25,8 +25,8 @@ const PRIMITIVE_TYPES = new Set(['string', 'number', 'integer', 'boolean', 'null
 // - error: a oneOf/anyOf that can't be classified (no x-union-kind), unless it is on the allow-list of known ones
 // - error: an allow-listed union that is now classified, so the allow-list only shrinks
 // - error: allOf members that declare the same property with different primitive types (rule M3)
-// - error: an anyOf allOf member none of whose branches requires anything: it constrains nothing, so its properties
-//   are optional properties of the object (written as such, nothing is left for a generator to drop)
+// - error: an anyOf allOf member none of whose branches requires anything: it is a weaker form of optional
+//   properties, so its properties are optional properties of the object (written as such, nothing is left for a generator to drop)
 // - warning: properties next to allOf/oneOf/anyOf (rule N1); the bundled spec rewrites them, but allOf is clearer
 export default class CompositionValidator {
   logger: Logger
@@ -87,8 +87,9 @@ export default class CompositionValidator {
     return errors
   }
 
-  // Returns a message if an allOf member is an anyOf whose branches each only declare optional properties: every object
-  // matches such a branch, so the anyOf constrains nothing, and the properties are optional properties of the object.
+  // Returns a message if an allOf member is an anyOf whose branches each only declare optional properties: an object
+  // only has to match one branch, so the anyOf is a weaker form of optional properties (it checks the other branches'
+  // properties only when that one fails), and the properties are optional properties of the object.
   find_vacuous_union (classifier: UnionClassifier, member: any): string | undefined {
     if (!_.isPlainObject(member) || !Array.isArray(member.anyOf) || member.anyOf.length < 2) return undefined
     // A branch with another keyword (additionalProperties: false, minProperties, not, …) constrains something.
@@ -104,7 +105,7 @@ export default class CompositionValidator {
     // Branches that declare the same property (kind: const a | kind: const b) constrain its value.
     const names = branches.flatMap((branch) => Object.keys(branch.properties))
     if (_.uniq(names).length !== names.length) return undefined
-    return `No branch of this anyOf requires anything, so it constrains nothing. Declare ${names.map((n) => `'${n}'`).join(', ')} as optional properties of the object instead (${GUIDE}).`
+    return `No branch of this anyOf requires anything, so it is a weaker form of optional properties. Declare ${names.map((n) => `'${n}'`).join(', ')} as optional properties of the object instead (${GUIDE}).`
   }
 
   // Returns a message if two allOf members declare a property with different primitive types.

@@ -73,7 +73,7 @@ describe('CompositionValidator.find_vacuous_union', () => {
 
   test('reports an anyOf whose branches require nothing', () => {
     expect(validator.find_vacuous_union(classifier, { anyOf: [optional('field'), optional('script')] }))
-      .toBe(`No branch of this anyOf requires anything, so it constrains nothing. Declare 'field', 'script' as optional properties of the object instead (${GUIDE}).`)
+      .toBe(`No branch of this anyOf requires anything, so it is a weaker form of optional properties. Declare 'field', 'script' as optional properties of the object instead (${GUIDE}).`)
   })
 
   test('leaves unions that constrain something', () => {
