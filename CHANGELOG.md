@@ -21,6 +21,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Introduced `ActionGroupBase` as a parent one for `ActionGroup` and `CreateActionGroupParams` ([#1389](https://github.com/opensearch-project/opensearch-api-specification/pull/1389))
 - Fixed tokenizer schemas that marked optional parameters as required, so a tokenizer defined with only its `type` now validates: `char_group`, `edge_ngram`, `icu_tokenizer`, `keyword`, `kuromoji_tokenizer`, `ngram` and `path_hierarchy` ([#1014](https://github.com/opensearch-project/opensearch-api-specification/pull/1014))
 - Removed duplicate `id` and `query` declarations from `TermsLookup` properties; they are declared only in its `oneOf` branches, so client generators no longer emit duplicate members ([#1388](https://github.com/opensearch-project/opensearch-api-specification/pull/1388))
+- Fixed `LanguageAnalyzer` to use the analyzer names of the server, such as `english`, as `type`, and made `stem_exclusion` optional. OpenSearch rejects the previous `type: language`. This changes generated client types ([#1319](https://github.com/opensearch-project/opensearch-api-specification/issues/1319)) ([#1410](https://github.com/opensearch-project/opensearch-api-specification/pull/1410))
 
 ### Added
 - Added `fusion` and `weights` to `HybridQuery` for fusion mode, introduced in OpenSearch 3.10, with spec tests ([#1401](https://github.com/opensearch-project/opensearch-api-specification/pull/1401))
