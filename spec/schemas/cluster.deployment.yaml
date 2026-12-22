@@ -1,0 +1,58 @@
+openapi: 3.1.0
+info:
+  title: Cluster Deployment Schemas
+  description: Schemas for cluster deployments.
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    GetDeploymentResponse:
+      description: The current cluster deployments returned by the get deployment API.
+      type: object
+      properties:
+        deployments:
+          description: Current deployments keyed by deployment ID.
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Deployment'
+      required:
+        - deployments
+    Deployment:
+      type: object
+      properties:
+        state:
+          description: The current state of the deployment.
+          $ref: '#/components/schemas/DeploymentState'
+        attributes:
+          description: The node attributes that select the nodes in this deployment.
+          $ref: '#/components/schemas/DeploymentAttributes'
+      required:
+        - attributes
+        - state
+    DeploymentAction:
+      description: The action to take on the deployment.
+      type: string
+      enum:
+        - drain
+        - finish
+    DeploymentState:
+      description: The deployment state. Finished deployments are removed, so only `DRAIN` is returned.
+      type: string
+      enum:
+        - DRAIN
+        - FINISH
+    DeploymentAttributes:
+      description: The node attribute names and values used to select nodes in a deployment.
+      type: object
+      minProperties: 1
+      additionalProperties:
+        type: string
+        pattern: '^[^*]+$'
+    TransitionDeploymentRequest:
+      type: object
+      properties:
+        attributes:
+          description: |-
+            Required for `drain`. Specifies the node attributes used to select nodes to drain.
+            The keys must match those used by any current deployments, and each key-value pair must be unique across deployments.
+          $ref: '#/components/schemas/DeploymentAttributes'
