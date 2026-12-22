@@ -8,6 +8,9 @@ epilogues:
   - path: /games
     method: DELETE
     status: [200, 404]
+  - path: /articles
+    method: DELETE
+    status: [200, 404]
 chapters:
   - synopsis: Create an index named `books` with mappings and settings.
     path: /{index}
@@ -64,6 +67,25 @@ chapters:
     method: PUT
     parameters:
       index: games
+
+  - synopsis: Create an index named `articles` with language analyzers.
+    path: /{index}
+    method: PUT
+    parameters:
+      index: articles
+    request:
+      payload:
+        settings:
+          analysis:
+            analyzer:
+              summary_english:
+                type: english
+                stem_exclusion: [authority, authorization]
+                stopwords: [a, the]
+              summary_turkish:
+                type: turkish
+    response:
+      status: 200
 
   - synopsis: Check if the index `books` exists. It should.
     path: /{index}
