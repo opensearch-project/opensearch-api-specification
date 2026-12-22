@@ -1,0 +1,66 @@
+$schema: ../../../../json_schemas/test_story.schema.yaml
+
+description: Search an HNSW index with the ef_search method parameter.
+version: '>= 2.16'
+warnings:
+  invalid-path-detected: false
+prologues:
+  - method: PUT
+    path: /knn-hnsw
+    request:
+      payload:
+        settings:
+          index:
+            knn: true
+        mappings:
+          properties:
+            embedding:
+              type: knn_vector
+              dimension: 2
+              method:
+                name: hnsw
+                engine: faiss
+                space_type: l2
+    status: [200]
+  - method: POST
+    path: /_bulk
+    parameters:
+      refresh: true
+    request:
+      content_type: application/x-ndjson
+      payload:
+        - {index: {_index: knn-hnsw, _id: '1'}}
+        - {embedding: [1, 1]}
+        - {index: {_index: knn-hnsw, _id: '2'}}
+        - {embedding: [2, 2]}
+        - {index: {_index: knn-hnsw, _id: '3'}}
+        - {embedding: [3, 3]}
+        - {index: {_index: knn-hnsw, _id: '4'}}
+        - {embedding: [4, 4]}
+    status: [200]
+epilogues:
+  - path: /knn-hnsw
+    method: DELETE
+    status: [200, 404]
+chapters:
+  - synopsis: Search an HNSW index with ef_search.
+    method: POST
+    path: /{index}/_search
+    parameters:
+      index: knn-hnsw
+    request:
+      payload:
+        query:
+          knn:
+            embedding:
+              vector: [1, 1]
+              k: 1
+              method_parameters:
+                ef_search: 100
+    response:
+      status: 200
+      payload:
+        hits:
+          total:
+            value: 1
+            relation: eq
