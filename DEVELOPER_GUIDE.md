@@ -214,6 +214,7 @@ The linter also checks how schemas combine `allOf`, `oneOf` and `anyOf`, so that
 
 - **Error:** a `oneOf`/`anyOf` that can't be classified, typically an untitled, untagged union of objects. Give every branch a `title` that names the variant (e.g. `title: date` and `title: number` for `RangeQuery`), or add a `discriminator`.
 - **Error:** `allOf` members that declare the same property with different types, e.g. `integer` in one and `string` in another.
+- **Error:** an `anyOf` member of an `allOf` none of whose branches requires anything (`anyOf: [{properties: {field}}, {properties: {script}}]`). It is a weaker form of optional properties (an object only has to match one branch); declare its properties as optional properties of the object.
 - **Error:** properties declared next to `allOf`/`oneOf`/`anyOf`. Write them as an `allOf` member.
 - **Error:** an `allOf` that isn't written as its bases (`$ref`s) first, then at most one member with its own properties, then its constraints; a union branch that is itself a union; a generic instantiation that gives one type parameter two different schemas.
 - **Error:** a value written in a second way: a single value as `const` instead of `enum: [value]` (except in the branches of a documented enum), a nullable scalar as `oneOf: [{type: T}, {type: 'null'}]` instead of a type array such as `type: ['null', T]`, or several types in a type array instead of a `oneOf`.
