@@ -18,6 +18,7 @@ import { type ValidationError } from '../types'
 import { Logger, LogLevel } from '../Logger'
 
 const GUIDE = 'CLIENT_GENERATOR_GUIDE.md#schema-composition'
+const VACUOUS_BRANCH_KEYS = new Set(['type', 'properties', 'required', 'title', 'description'])
 const PRIMITIVE_TYPES = new Set(['string', 'number', 'integer', 'boolean', 'null'])
 
 // Checks schema composition in the bundled spec, so that shapes client generators can't handle are caught on the
@@ -25,6 +26,8 @@ const PRIMITIVE_TYPES = new Set(['string', 'number', 'integer', 'boolean', 'null
 // - error: a oneOf/anyOf that can't be classified (no x-union-kind), unless it is on the allow-list of known ones
 // - error: an allow-listed union that is now classified, so the allow-list only shrinks
 // - error: allOf members that declare the same property with different primitive types (rule M3)
+// - error: an anyOf allOf member none of whose branches requires anything: it is a weaker form of optional
+//   properties, so its properties are optional properties of the object (written as such, nothing is left for a generator to drop)
 // - error: an allOf that isn't `[ $ref Base..., { own properties }, { constraint }... ]` (rule C1)
 // - error: a union branch that is itself a union, other than a presence constraint inside a presence constraint (rule C2)
 // - error: a generic instantiation that gives one type parameter two different arguments (rule C3)
@@ -78,6 +81,10 @@ export default class CompositionValidator {
       if (Array.isArray(node.allOf)) {
         const conflict = this.find_conflict(classifier, node.allOf as any[])
         if (conflict !== undefined) errors.push(this.error(location, conflict))
+        ;(node.allOf as any[]).forEach((member, index) => {
+          const vacuous = this.find_vacuous_union(classifier, member)
+          if (vacuous !== undefined) errors.push(this.error(`${location}/allOf/${index}`, vacuous))
+        })
       }
       for (const [key, value] of Object.entries(node as Record<string, any>)) {
         visit(value, `${location}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`)
@@ -86,6 +93,27 @@ export default class CompositionValidator {
     visit(spec.components, '#/components')
     visit(spec.paths, '#/paths')
     return errors
+  }
+
+  // Returns a message if an allOf member is an anyOf whose branches each only declare optional properties: an object
+  // only has to match one branch, so the anyOf is a weaker form of optional properties (it checks the other branches'
+  // properties only when that one fails), and the properties are optional properties of the object.
+  find_vacuous_union (classifier: UnionClassifier, member: any): string | undefined {
+    if (!_.isPlainObject(member) || !Array.isArray(member.anyOf) || member.anyOf.length < 2) return undefined
+    // A branch with another keyword (additionalProperties: false, minProperties, not, …) constrains something.
+    const plain = (member.anyOf as any[]).every((branch) => {
+      const schema = classifier.dereference(branch)
+      return _.isPlainObject(schema) && Object.keys(schema as object).every((k) => VACUOUS_BRANCH_KEYS.has(k) || k.startsWith('x-'))
+    })
+    if (!plain) return undefined
+    const branches = (member.anyOf as any[]).map((branch) => classifier.resolve(branch))
+    const vacuous = branches.every((branch) => !branch.is_scalar && !branch.has_composition && branch.required.length === 0 &&
+      Object.keys(branch.properties).length > 0)
+    if (!vacuous) return undefined
+    // Branches that declare the same property (kind: const a | kind: const b) constrain its value.
+    const names = branches.flatMap((branch) => Object.keys(branch.properties))
+    if (_.uniq(names).length !== names.length) return undefined
+    return `No branch of this anyOf requires anything, so it is a weaker form of optional properties. Declare ${names.map((n) => `'${n}'`).join(', ')} as optional properties of the object instead (${GUIDE}).`
   }
 
   // Rules C1 and C2, on every allOf and every labeled union.
