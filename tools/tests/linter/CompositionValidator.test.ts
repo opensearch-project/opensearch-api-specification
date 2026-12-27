@@ -80,6 +80,11 @@ describe('CompositionValidator', () => {
       },
       {
         file: 'schemas/shapes.yaml',
+        location: '#/components/schemas/ConstraintFirst',
+        message: `A constraint precedes the member with own properties. List own properties before constraints (${GUIDE}).`
+      },
+      {
+        file: 'schemas/shapes.yaml',
         location: '#/components/schemas/NestedAllOf',
         message: `An allOf member is itself an allOf. Merge its members into the outer allOf (${GUIDE}).`
       },
@@ -99,6 +104,22 @@ describe('CompositionValidator', () => {
         message: `This instantiation of a generic type gives one type parameter two different schemas (${GUIDE}).`
       }
     ])
+  })
+})
+
+describe('CompositionValidator.validate_shapes', () => {
+  const validator = new CompositionValidator(FIXTURE, new Logger(LogLevel.error))
+  const presence = (inner: Record<string, any>): Record<string, any> => ({
+    components: { schemas: { shapes___Lookup: { oneOf: [{ required: ['id'] }, { required: ['query'], ...inner }], 'x-union-kind': 'presence' } } }
+  })
+
+  test('allows only presence constraints inside a presence constraint (C2)', () => {
+    expect(validator.validate_shapes(presence({ anyOf: [{ required: ['a'] }, { required: ['b'] }], 'x-union-kind': 'presence' }))).toEqual([])
+    expect(validator.validate_shapes(presence({ allOf: [{ anyOf: [{ required: ['a'] }, { required: ['b'] }], 'x-union-kind': 'presence' }] }))).toEqual([])
+    expect(validator.validate_shapes(presence({ oneOf: [{ type: 'string' }, { type: 'number' }], 'x-union-kind': 'scalar' })).map((error) => error.location))
+      .toEqual(['#/components/schemas/Lookup/oneOf/1'])
+    expect(validator.validate_shapes(presence({ allOf: [{ oneOf: [{ $ref: '#/a' }, { $ref: '#/b' }], 'x-union-kind': 'tagged' }] })).map((error) => error.location))
+      .toEqual(['#/components/schemas/Lookup/oneOf/1'])
   })
 })
 
