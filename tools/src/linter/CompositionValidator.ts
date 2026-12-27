@@ -114,9 +114,11 @@ export default class CompositionValidator {
       }
       const kind = node['x-union-kind']
       const branches = (node.oneOf ?? node.anyOf) as any[] | undefined
-      if (typeof kind === 'string' && kind !== 'presence' && Array.isArray(branches)) {
+      if (typeof kind === 'string' && Array.isArray(branches)) {
         const keyword = node.oneOf !== undefined ? 'oneOf' : 'anyOf'
         branches.forEach((branch, index) => {
+          // The one exception: a presence constraint inside a presence constraint.
+          if (kind === 'presence' && this.is_presence_only(branch)) return
           if (this.is_union(branch)) {
             errors.push(this.error(`${location}/${keyword}/${index}`, `This union branch is itself a union. Give it a name, or flatten its branches into the outer union (${GUIDE}).`))
           }
@@ -146,6 +148,9 @@ export default class CompositionValidator {
     if (kinds.lastIndexOf('ref') > kinds.findIndex((kind) => kind !== 'ref') && kinds.some((kind) => kind !== 'ref')) {
       return `A $ref follows an inline allOf member. List the bases ($ref members) first (${GUIDE}).`
     }
+    if (kinds.includes('own') && kinds.includes('constraint') && kinds.indexOf('own') > kinds.indexOf('constraint')) {
+      return `A constraint precedes the member with own properties. List own properties before constraints (${GUIDE}).`
+    }
     return undefined
   }
 
@@ -154,6 +159,13 @@ export default class CompositionValidator {
     if (member?.allOf !== undefined) return 'nested'
     if (member?.oneOf !== undefined || member?.anyOf !== undefined || member?.maxProperties === 1) return 'constraint'
     return 'own'
+  }
+
+  // Whether every union in an inline schema, directly or through an inline allOf member, is a presence constraint.
+  is_presence_only (schema: any): boolean {
+    if (!_.isPlainObject(schema) || typeof schema.$ref === 'string') return true
+    if ((schema.oneOf !== undefined || schema.anyOf !== undefined) && schema['x-union-kind'] !== 'presence') return false
+    return ((schema.allOf ?? []) as any[]).every((member) => this.is_presence_only(member))
   }
 
   // Whether an inline schema is a union, directly or through an inline allOf member.

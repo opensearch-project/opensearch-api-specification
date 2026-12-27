@@ -201,7 +201,7 @@ The rest of this section is how the labels are computed. It matters for spec aut
   x-type-arguments: { _common.aggregations___TBucket: { $ref: '#/components/schemas/_common.aggregations___StringTermsBucket' } }
   ```
 
-  An argument that is a parameter itself passes it on (the instantiating type is generic too); `{}` means any JSON value. A type whose arguments are all concrete is not generic, and neither are its subtypes. A plain `$ref` to a generic type is not an instantiation. Generators SHOULD read `x-type-arguments` instead of comparing the two shapes; the label is additive, so a generator that ignores it keeps working. Instantiations whose arguments can't be determined (one parameter given two different schemas) are left unlabeled, and fail the spec linter (C3 below).
+  An argument that is a parameter itself passes it on (the instantiating type is generic too); `{}` means any JSON value. A type whose arguments are all concrete is not generic, and neither are its subtypes. A plain `$ref` to a generic type is not an instantiation. Generators SHOULD read `x-type-arguments` instead of comparing the two shapes; the label is additive, so a generator that ignores it keeps working. Instantiations whose arguments can't be determined (one parameter given two different schemas) are left unlabeled, and fail the spec linter (C3 below). The values of `x-type-arguments` are schemas and can contain `$ref`s, so tools that walk the `$ref` graph (to bundle, prune or rename schemas) need to walk them too.
 
 ```yaml
 # _common.aggregations___AggregationContainer in the bundled spec
