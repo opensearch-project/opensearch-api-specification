@@ -208,6 +208,7 @@ export default class OpenApiMerger {
     const { sites, unresolved } = new GenericLabeler().label(this._spec)
     this.logger.info(`Labeled ${sites} generic instantiations`)
     unresolved.forEach(location => { this.logger.info(`Unresolved generic instantiation at ${location}`) })
+    if (unresolved.length > 0) this.logger.warn(`${unresolved.length} generic instantiations could not be labeled; run with --verbose to list them.`)
   }
 
   // Generate superseded operations from _superseded_operations.yaml file.

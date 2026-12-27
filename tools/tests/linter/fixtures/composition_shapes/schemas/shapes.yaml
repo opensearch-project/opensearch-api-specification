@@ -145,6 +145,39 @@ components:
     # C6: several types in a type array.
     TypeArray:
       type: [number, string]
+    # C1: a constraint before the member with its own properties.
+    ConstraintFirst:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - oneOf:
+            - required: [id]
+            - required: [query]
+        - type: object
+          properties:
+            id:
+              type: string
+            query:
+              type: string
+    # C2: a presence constraint inside a presence constraint is allowed.
+    PresenceInPresence:
+      allOf:
+        - type: object
+          properties:
+            source:
+              type: string
+            id:
+              type: string
+            lang:
+              type: string
+            params:
+              type: object
+        - oneOf:
+            - required: [id]
+            - allOf:
+                - required: [source]
+                - anyOf:
+                    - required: [lang]
+                    - required: [params]
     Shapes:
       type: object
       properties:
@@ -176,3 +209,7 @@ components:
           $ref: '#/components/schemas/NullableAnyOf'
         const_property:
           $ref: '#/components/schemas/ConstProperty'
+        constraint_first:
+          $ref: '#/components/schemas/ConstraintFirst'
+        presence_in_presence:
+          $ref: '#/components/schemas/PresenceInPresence'
