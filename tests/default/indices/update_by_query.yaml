@@ -28,11 +28,12 @@ chapters:
       status: 200
       payload:
         updated: 2
-  - synopsis: Update documents in the index (full query term, script).
+  - synopsis: Update documents using source exclusions in the script.
     path: /{index}/_update_by_query
     method: POST
     parameters:
       index: books
+      _source_excludes: [author]
     request:
       payload:
         query:
@@ -43,7 +44,12 @@ chapters:
               case_insensitive: true
               boost: 1
         script:
-          source: ctx._source.year += params.century
+          source: |-
+            if (ctx._source.containsKey('author')) {
+              ctx.op = 'noop';
+            } else {
+              ctx._source.year += params.century;
+            }
           lang: painless
           params:
             century: 1900
@@ -51,18 +57,24 @@ chapters:
       status: 200
       payload:
         updated: 1
-  - synopsis: Update documents in the index (simple term, script).
+  - synopsis: Update documents using filtered source in the script.
     path: /{index}/_update_by_query
     method: POST
     parameters:
       index: books
+      _source_includes: [author, year]
     request:
       payload:
         query:
           term:
             year: 60
         script:
-          source: ctx._source.year += params.century
+          source: |-
+            if (ctx._source.containsKey('title') || !ctx._source.containsKey('author')) {
+              ctx.op = 'noop';
+            } else {
+              ctx._source.year += params.century;
+            }
           lang: painless
           params:
             century: 1900
@@ -70,3 +82,14 @@ chapters:
       status: 200
       payload:
         updated: 1
+  - synopsis: Reject an update of matching documents when source fetching is disabled.
+    path: /{index}/_update_by_query
+    method: POST
+    parameters:
+      index: books
+      _source: false
+    response:
+      status: 400
+      payload:
+        error:
+          type: illegal_argument_exception

@@ -8,6 +8,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Added specs for UBI plugin endpoints ([#845](https://github.com/opensearch-project/opensearch-api-specification/pull/845))
 
 ### Fixed
+- Clarified how source filtering affects update-by-query and delete-by-query, and documented the update error when source fetching is disabled ([#1411](https://github.com/opensearch-project/opensearch-api-specification/pull/1411)).
 - Declared optional index sort metadata in Segments API responses and added regression coverage ([#1405](https://github.com/opensearch-project/opensearch-api-specification/pull/1405))
 - Fixed `ScoreNormalization` to include the `rrf` technique and `parameters.rank_constant`, and `ScoreRankerCombination` to include `parameters.weights`, with spec tests ([#1401](https://github.com/opensearch-project/opensearch-api-specification/pull/1401))
 - Fixed `indices.exists_template`, `indices.exists_index_template` and `cluster.exists_component_template` to declare the `404` response returned when the template does not exist ([#1403](https://github.com/opensearch-project/opensearch-api-specification/pull/1403))

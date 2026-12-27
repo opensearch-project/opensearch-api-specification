@@ -2473,8 +2473,8 @@ paths:
         - Reindex
       x-version-added: '1.0'
       description: |-
-        Performs an update on every document in the index without changing the source,
-        for example to pick up a mapping change.
+        Updates documents that match a query. Use a script to modify each document or omit the script to reindex the fetched source, for example to pick up a mapping change.
+        The response reports operation results.
       externalDocs:
         url: https://docs.opensearch.org/latest/api-reference/document-apis/update-by-query/
       parameters:
@@ -2518,6 +2518,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/update_by_query@200'
+        '400':
+          $ref: '#/components/responses/update_by_query@400'
 components:
   requestBodies:
     bulk:
@@ -3558,6 +3560,11 @@ components:
                 properties:
                   task:
                     $ref: '../schemas/_common.yaml#/components/schemas/TaskId'
+    update_by_query@400:
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/_common.yaml#/components/schemas/ErrorResponseBase'
     update_by_query_rethrottle@200:
       content:
         application/json:
@@ -4158,7 +4165,7 @@ components:
     delete_by_query::query._source:
       name: _source
       in: query
-      description: Set to `true` or `false` to return the `_source` field or not, or a list of fields to return.
+      description: Controls whether the internal search fetches document source or which fields it fetches. Deletions use document metadata and the response contains only operation results.
       style: form
       schema:
         $ref: '../schemas/_core.search.yaml#/components/schemas/SourceConfigParam'
@@ -4166,24 +4173,22 @@ components:
     delete_by_query::query._source_excludes:
       name: _source_excludes
       in: query
-      description: List of fields to exclude from the returned `_source` field.
+      description: Fields to exclude from the document source fetched by the internal search. This does not affect which documents are deleted.
       style: form
       schema:
         type: array
         items:
           type: string
-        description: List of fields to exclude from the returned `_source` field.
       explode: true
     delete_by_query::query._source_includes:
       name: _source_includes
       in: query
-      description: List of fields to extract and return from the `_source` field.
+      description: Fields to include in the document source fetched by the internal search. This does not affect which documents are deleted.
       style: form
       schema:
         type: array
         items:
           type: string
-        description: List of fields to extract and return from the `_source` field.
       explode: true
     delete_by_query::query.allow_no_indices:
       in: query
@@ -6569,7 +6574,7 @@ components:
     update_by_query::query._source:
       name: _source
       in: query
-      description: Set to `true` or `false` to return the `_source` field or not, or a list of fields to return.
+      description: Controls which source fields the internal search fetches for the update. Setting this to `false` fails when documents match because updates require source. A field list can remove omitted fields from the rewritten documents.
       style: form
       schema:
         $ref: '../schemas/_core.search.yaml#/components/schemas/SourceConfigParam'
@@ -6577,24 +6582,22 @@ components:
     update_by_query::query._source_excludes:
       name: _source_excludes
       in: query
-      description: List of fields to exclude from the returned `_source` field.
+      description: Fields to exclude from the source passed to the update. Excluded fields can be removed from the rewritten documents.
       style: form
       schema:
         type: array
         items:
           type: string
-        description: List of fields to exclude from the returned `_source` field.
       explode: true
     update_by_query::query._source_includes:
       name: _source_includes
       in: query
-      description: List of fields to extract and return from the `_source` field.
+      description: Fields to include in the source passed to the update. Omitted fields can be removed from the rewritten documents.
       style: form
       schema:
         type: array
         items:
           type: string
-        description: List of fields to extract and return from the `_source` field.
       explode: true
     update_by_query::query.allow_no_indices:
       in: query
