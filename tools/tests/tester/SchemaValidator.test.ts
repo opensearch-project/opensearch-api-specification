@@ -20,16 +20,17 @@ describe('SchemaValidator on the labeled spec', () => {
   const ref = (name: string): OpenAPIV3_1.SchemaObject => ({ $ref: `#/components/schemas/${name}` }) as any
 
   test('the merged spec has the labels', () => {
-    const lookup = spec.components?.schemas?.['_common.query_dsl___TermsLookup'] as any
-    expect(lookup.allOf[1]['x-union-kind']).toBe('presence')
+    const semantic = spec.components?.schemas?.['_common.mapping___SemanticProperty'] as any
+    expect(semantic.allOf[1]['x-union-kind']).toBe('presence')
     const container = spec.components?.schemas?.['_common.aggregations___AggregationContainer'] as any
     expect(container.allOf[1]['x-variant-keys']).toContain('avg')
   })
 
   test('validates a payload against a presence union', () => {
-    const schema = ref('_common.query_dsl___TermsLookup')
-    expect(validator.validate(schema, { index: 'i', path: 'p', id: '1' }).result).toBe(Result.PASSED)
-    expect(validator.validate(schema, { index: 'i', path: 'p', id: '1', query: { match_all: {} } }).result).toBe(Result.FAILED)
+    // SemanticProperty: at least one of model_id and model_selection
+    const schema = ref('_common.mapping___SemanticProperty')
+    expect(validator.validate(schema, { type: 'semantic', model_id: 'm' }).result).toBe(Result.PASSED)
+    expect(validator.validate(schema, { type: 'semantic' }).result).toBe(Result.FAILED)
   })
 
   test('validates a payload against a container union', () => {

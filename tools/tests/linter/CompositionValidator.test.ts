@@ -93,3 +93,32 @@ describe('CompositionValidator.find_vacuous_union', () => {
     expect(validator.find_vacuous_union(classifier, { anyOf: [{ properties: { kind: { const: 'x' } } }, { properties: { kind: { const: 'y' } } }] })).toBeUndefined()
   })
 })
+
+describe('CompositionValidator.find_undeclared_presence_keys', () => {
+  const validator = new CompositionValidator(FIXTURE, new Logger(LogLevel.error))
+  const classifier = new UnionClassifier({ Base: { type: 'object', properties: { id: { type: 'string' } } } })
+  const object = { type: 'object', properties: { index: { type: 'string' }, id: { type: 'string' }, query: { type: 'object' } } }
+  const presence = (...branches: any[]): Record<string, any> => ({ oneOf: branches, 'x-union-kind': 'presence' })
+
+  test('reports properties declared only inside the constraint', () => {
+    // TermsLookup on main before #1413
+    const members = [{ type: 'object', properties: { index: { type: 'string' } } },
+      presence({ type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }, { type: 'object', properties: { query: { type: 'object' } }, required: ['query'] })]
+    expect(validator.find_undeclared_presence_keys(classifier, members, 1))
+      .toBe(`This presence constraint requires 'id', 'query', which the object declares only inside the constraint. Declare them as properties of the object, next to its other properties (${GUIDE}).`)
+  })
+
+  test('leaves constraints on properties the object declares', () => {
+    // WorkloadGroupResourceLimits: the branches only require
+    expect(validator.find_undeclared_presence_keys(classifier, [object, presence({ required: ['id'] }, { required: ['query'] })], 1)).toBeUndefined()
+    // SemanticProperty: the branches repeat properties the object declares
+    expect(validator.find_undeclared_presence_keys(classifier, [object, presence({ properties: { id: { type: 'string' } }, required: ['id'] }, { required: ['query'] })], 1)).toBeUndefined()
+    // a property declared by a base
+    expect(validator.find_undeclared_presence_keys(classifier, [{ $ref: '#/components/schemas/Base' }, presence({ required: ['id'] })], 1)).toBeUndefined()
+    // a constraint nested in a branch of another one: its allOf declares no properties
+    expect(validator.find_undeclared_presence_keys(classifier, [{ required: ['source'] }, presence({ required: ['lang'] }, { required: ['params'] })], 1)).toBeUndefined()
+    // other unions and other members
+    expect(validator.find_undeclared_presence_keys(classifier, [object, { oneOf: [{ required: ['x'] }], 'x-union-kind': 'titled' }], 1)).toBeUndefined()
+    expect(validator.find_undeclared_presence_keys(classifier, [object, presence({ required: ['id'] })], 0)).toBeUndefined()
+  })
+})
