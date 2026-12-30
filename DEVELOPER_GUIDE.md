@@ -216,6 +216,7 @@ The linter also checks how schemas combine `allOf`, `oneOf` and `anyOf`, so that
 - **Error:** a union in `spec/_unclassified_unions.yaml` that is now classified. Remove it from the list, so the list only shrinks.
 - **Error:** `allOf` members that declare the same property with different types, e.g. `integer` in one and `string` in another.
 - **Error:** an `anyOf` member of an `allOf` none of whose branches requires anything (`anyOf: [{properties: {field}}, {properties: {script}}]`). It is a weaker form of optional properties (an object only has to match one branch); declare its properties as optional properties of the object.
+- **Error:** a presence constraint (a `oneOf`/`anyOf` member of an `allOf` that only says which properties are set, such as "`model_id` or `model_selection`") that requires a property the object declares only inside the constraint. Declare the property with the object's other properties; the branches only list it in `required`.
 - **Warning:** properties declared next to `allOf`/`oneOf`/`anyOf`. The bundled spec rewrites them into an `allOf` member, but writing them that way in the first place is clearer.
 
 ### Spec Tester

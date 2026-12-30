@@ -27,6 +27,8 @@ const PRIMITIVE_TYPES = new Set(['string', 'number', 'integer', 'boolean', 'null
 // - error: allOf members that declare the same property with different primitive types (rule M3)
 // - error: an anyOf allOf member none of whose branches requires anything: it is a weaker form of optional
 //   properties, so its properties are optional properties of the object (written as such, nothing is left for a generator to drop)
+// - error: a presence constraint that requires a property the object declares only inside the constraint; a generator
+//   that reads the union as variants loses the property from the object (opensearch-java's TermsLookup)
 // - warning: properties next to allOf/oneOf/anyOf (rule N1); the bundled spec rewrites them, but allOf is clearer
 export default class CompositionValidator {
   logger: Logger
@@ -76,6 +78,8 @@ export default class CompositionValidator {
         ;(node.allOf as any[]).forEach((member, index) => {
           const vacuous = this.find_vacuous_union(classifier, member)
           if (vacuous !== undefined) errors.push(this.error(`${location}/allOf/${index}`, vacuous))
+          const undeclared = this.find_undeclared_presence_keys(classifier, node.allOf as any[], index)
+          if (undeclared !== undefined) errors.push(this.error(`${location}/allOf/${index}`, undeclared))
         })
       }
       for (const [key, value] of Object.entries(node as Record<string, any>)) {
@@ -106,6 +110,23 @@ export default class CompositionValidator {
     const names = branches.flatMap((branch) => Object.keys(branch.properties))
     if (_.uniq(names).length !== names.length) return undefined
     return `No branch of this anyOf requires anything, so it is a weaker form of optional properties. Declare ${names.map((n) => `'${n}'`).join(', ')} as optional properties of the object instead (${GUIDE}).`
+  }
+
+  // Returns a message if the allOf member at `index` is a presence constraint that requires a property the other
+  // members don't declare, i.e. a property declared only in the constraint's branches. A presence constraint only
+  // restricts which of the object's properties are set, so generators that ignore it, or read it as variants, keep
+  // every property only if the object declares them. A constraint nested in a branch of another one (whose allOf has no
+  // properties of its own) is left alone: the properties are those of the enclosing object.
+  find_undeclared_presence_keys (classifier: UnionClassifier, members: any[], index: number): string | undefined {
+    const member = members[index]
+    if (!_.isPlainObject(member) || member['x-union-kind'] !== 'presence') return undefined
+    const branches = (member.oneOf ?? member.anyOf) as any[] | undefined
+    if (!Array.isArray(branches)) return undefined
+    const declared = new Set(members.flatMap((other, i) => i === index ? [] : Object.keys(classifier.resolve(other).properties)))
+    if (declared.size === 0) return undefined
+    const missing = _.uniq(branches.flatMap((branch) => classifier.resolve(branch).required.filter((key) => !declared.has(key))))
+    if (missing.length === 0) return undefined
+    return `This presence constraint requires ${missing.map((n) => `'${n}'`).join(', ')}, which the object declares only inside the constraint. Declare ${missing.length === 1 ? 'it' : 'them'} as properties of the object, next to its other properties (${GUIDE}).`
   }
 
   // Returns a message if two allOf members declare a property with different primitive types.
