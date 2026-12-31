@@ -19,6 +19,10 @@ type Step = { property: string } | { items: true } | { values: true } | { branch
 
 interface Position { path: Step[], param: string }
 
+// What the overlay members of an instantiation put at a position: one schema; nothing (the parameter is passed on); or
+// several different schemas, or a schema in only some branches of an overlay union, so no single argument.
+type Lookup = { kind: 'found', schema: any } | { kind: 'missing' } | { kind: 'ambiguous' }
+
 const MAX_DEPTH = 16
 
 // Labels every instantiation of a generic type in a bundled spec. A generic type is a schema that uses a generic type
@@ -76,16 +80,18 @@ export default class GenericLabeler {
   }
 
   // The argument of every parameter of `base`: the schema the overlay members put in its place, or the parameter itself
-  // when they leave it unbound (`SearchResponse` passes `SearchResult`'s TDocument on). Undefined when the overlay
-  // gives one parameter two different arguments.
+  // when they leave it unbound (`SearchResponse` passes `SearchResult`'s TDocument on). Undefined when there is no single
+  // argument: the overlay puts different schemas at one position, or at two positions of the same parameter, or binds a
+  // position in only some branches of a union.
   arguments_of (base: string, overlay: any[]): Record<string, any> | undefined {
     const args: Record<string, any> = {}
     const positions = this.positions_of(base)
     for (const { path, param } of positions) {
-      const argument = this.lookup(overlay, path)
-      if (argument === undefined) continue
-      if (args[param] !== undefined && !_.isEqual(args[param], argument)) return undefined
-      args[param] = _.cloneDeep(argument)
+      const found = this.lookup(overlay, path)
+      if (found.kind === 'missing') continue
+      if (found.kind === 'ambiguous') return undefined
+      if (args[param] !== undefined && !_.isEqual(args[param], found.schema)) return undefined
+      args[param] = _.cloneDeep(found.schema)
     }
     for (const { param } of positions) args[param] ??= { $ref: `#/components/schemas/${param}` }
     return args
@@ -119,13 +125,14 @@ export default class GenericLabeler {
         // An instantiation binds the parameters its other members specify: a parameter bound to another parameter is
         // still a parameter here, one bound to a concrete schema no longer is.
         const overlay = members.filter((_m, i) => i !== index)
+        // An ambiguous position is neither: the instantiation itself is reported as unresolved when it is labeled.
         for (const position of inherited) {
           const argument = this.lookup(overlay, position.path)
-          if (argument === undefined) {
+          if (argument.kind === 'missing') {
             if (!this.replaced(overlay, position.path)) found.push({ path: [...path, ...position.path], param: position.param })
-          }
-          else if (typeof argument.$ref === 'string' && this._params.has(this.ref_name(argument.$ref as string))) {
-            found.push({ path: [...path, ...position.path], param: this.ref_name(argument.$ref as string) })
+          } else if (argument.kind === 'found' && typeof argument.schema?.$ref === 'string' &&
+            this._params.has(this.ref_name(argument.schema.$ref as string))) {
+            found.push({ path: [...path, ...position.path], param: this.ref_name(argument.schema.$ref as string) })
           }
         }
       } else {
@@ -149,44 +156,60 @@ export default class GenericLabeler {
   // replaces the map-or-array union, so its map branch no longer exists).
   replaced (overlay: any[], path: Step[]): boolean {
     const branch = path.findIndex((step) => 'branch' in step)
-    return branch >= 0 && this.lookup(overlay, path.slice(0, branch)) !== undefined
+    return branch >= 0 && this.lookup(overlay, path.slice(0, branch)).kind !== 'missing'
   }
 
-  // The schema at `path` in the overlay members, or undefined if they don't specify it.
-  lookup (overlay: any[], path: Step[]): any {
+  // What the overlay members put at `path`.
+  lookup (overlay: any[], path: Step[]): Lookup {
     let nodes: any[] = overlay
     for (const step of path) {
       const next: any[] = []
-      for (const node of nodes) next.push(...(this.step(node, step) as unknown[]))
-      if (next.length === 0) return undefined
+      for (const node of nodes) {
+        const { parts, partial } = this.step(node, step)
+        if (partial) return { kind: 'ambiguous' }
+        next.push(...(parts as unknown[]))
+      }
+      if (next.length === 0) return { kind: 'missing' }
       nodes = next
     }
     const distinct = _.uniqWith(nodes, (a, b) => _.isEqual(a, b))
-    return distinct.length === 1 ? distinct[0] : undefined
+    return distinct.length === 1 ? { kind: 'found', schema: distinct[0] } : { kind: 'ambiguous' }
   }
 
   // The parts of `node` at one step. A $ref to a named schema is followed (`hits.items: $ref SearchHitsHit`, where
   // SearchHitsHit binds `_source`), but not into its allOf bases, which are the generic declarations themselves.
-  step (node: any, step: Step): any[] {
+  // A property, the items or the map values that a part doesn't declare itself are looked up in the branches of its
+  // union, if it has one; `partial` is set when only some of the branches declare them.
+  step (node: any, step: Step, depth: number = 0): { parts: any[], partial: boolean } {
     if (_.isPlainObject(node) && typeof node.$ref === 'string') {
       const name = this.ref_name(node.$ref as string)
-      if (this._params.has(name)) return []
+      if (this._params.has(name)) return { parts: [], partial: false }
       node = this._schemas[name]
     }
-    if (!_.isPlainObject(node)) return []
+    if (!_.isPlainObject(node) || depth > MAX_DEPTH) return { parts: [], partial: false }
     const parts = [node, ...((node.allOf ?? []) as any[]).filter((m) => typeof m?.$ref !== 'string')]
     const out: any[] = []
+    let partial = false
     for (const part of parts) {
-      if ('property' in step && part.properties?.[step.property] !== undefined) out.push(part.properties[step.property])
-      if ('items' in step && _.isPlainObject(part.items)) out.push(part.items)
-      if ('values' in step && _.isPlainObject(part.additionalProperties)) out.push(part.additionalProperties)
+      const branches = (part.oneOf ?? part.anyOf) as any[] | undefined
       if ('branch' in step) {
-        const branches = (part.oneOf ?? part.anyOf) as any[] | undefined
         if (branches !== undefined) out.push(...(branches.filter((b) => this.kind(b) === step.branch) as unknown[]))
         else if (part === node && this.kind(node) === step.branch) out.push(node)
+        continue
+      }
+      const own = 'property' in step ? part.properties?.[step.property]
+        : 'items' in step ? part.items
+          : part.additionalProperties
+      if (_.isPlainObject(own) || ('property' in step && own !== undefined)) {
+        out.push(own)
+      } else if (Array.isArray(branches)) {
+        const found = branches.map((branch) => this.step(branch, step, depth + 1))
+        const declaring = found.filter((f) => f.parts.length > 0)
+        if (declaring.length > 0 && (declaring.length < found.length || found.some((f) => f.partial))) partial = true
+        for (const f of declaring) out.push(...(f.parts as unknown[]))
       }
     }
-    return out
+    return { parts: out, partial }
   }
 
   // The JSON kind of a union branch, to match a specialized branch with the generic one.

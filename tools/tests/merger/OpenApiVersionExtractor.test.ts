@@ -12,6 +12,7 @@ import OpenApiMerger from 'merger/OpenApiMerger'
 import OpenApiVersionExtractor from 'merger/OpenApiVersionExtractor'
 import fs from 'fs'
 import tmp from 'tmp'
+import { Logger, LogLevel } from 'Logger'
 import { type OpenAPIV3_1 } from 'openapi-types'
 
 describe('extract() from a merged API spec', () => {
@@ -129,6 +130,19 @@ describe('extract() relabels generic instantiations', () => {
     // Nothing binds TBucket any more, so the parameter is passed on (as in SearchResponse<TDocument>), and the 2.0
     // argument is gone.
     expect(extracted.components.schemas.StringTermsAggregate['x-type-arguments']).toEqual({ TBucket: ref('TBucket') })
+  })
+
+  test('warns about instantiations that can\'t be labeled in the version', () => {
+    const source: any = spec()
+    // in 2.0, buckets is StringTermsBucket[] in one branch and string[] in the other
+    source.components.schemas.StringTermsAggregate.allOf[1] = {
+      oneOf: [{ type: 'object', properties: { buckets: { type: 'array', items: ref('StringTermsBucket') } } },
+        { type: 'object', properties: { buckets: { type: 'array', items: { type: 'string' } } } }]
+    }
+    const logger = new Logger(LogLevel.error)
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => {})
+    new OpenApiVersionExtractor(source as OpenAPIV3_1.Document, '2.0', logger).extract()
+    expect(warn).toHaveBeenCalledWith('1 generic instantiations could not be labeled in the 2.0.0 spec; run with --verbose to list them.')
   })
 
   test('removes a stale label when the instantiation itself is excluded', () => {
