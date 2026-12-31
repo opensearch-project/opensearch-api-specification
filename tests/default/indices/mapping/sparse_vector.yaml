@@ -1,0 +1,61 @@
+$schema: ../../../../json_schemas/test_story.schema.yaml
+
+description: Test sparse_vector field mappings.
+version: '>= 3.3'
+warnings:
+  invalid-path-detected: false
+  multiple-paths-detected: false
+prologues: []
+epilogues:
+  - path: /sparse-vector-test
+    method: DELETE
+    status: [200, 404]
+chapters:
+  - synopsis: Create an index with a sparse_vector field.
+    path: /{index}
+    method: PUT
+    parameters:
+      index: sparse-vector-test
+    request:
+      payload:
+        settings:
+          index:
+            sparse: true
+            number_of_shards: 1
+            number_of_replicas: 0
+        mappings:
+          properties:
+            sparse_embedding:
+              type: sparse_vector
+              method:
+                name: seismic
+                parameters:
+                  n_postings: 300
+                  cluster_ratio: 0.2
+                  summary_prune_ratio: 0.5
+                  approximate_threshold: 500000
+    response:
+      status: 200
+      payload:
+        acknowledged: true
+
+  - synopsis: Get mappings and verify the sparse_vector field is returned.
+    path: /{index}/_mapping
+    method: GET
+    parameters:
+      index: sparse-vector-test
+    response:
+      status: 200
+      payload:
+        sparse-vector-test:
+          mappings:
+            properties:
+              sparse_embedding:
+                type: sparse_vector
+                method:
+                  name: seismic
+                  parameters:
+                    n_postings: 300
+                    cluster_ratio: 0.2
+                    summary_prune_ratio: 0.5
+                    approximate_threshold: 500000
