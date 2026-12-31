@@ -104,4 +104,27 @@ describe('GenericLabeler', () => {
     expect(report.unresolved).toEqual(['#/components/schemas/Mixed'])
     expect(conflicting.components.schemas.Mixed['x-type-arguments']).toBeUndefined()
   })
+
+  test('an overlay union that puts different schemas at a position is reported, not passed on', () => {
+    const ambiguous = spec()
+    const bucket = (name: string): Record<string, any> => ({ type: 'array', items: ref(name) })
+    ambiguous.components.schemas.TwoBucketArrays = { allOf: [ref('Buckets'), { oneOf: [bucket('StringTermsBucket'), bucket('MlSource')] }] }
+    const source = (name: string): Record<string, any> => ({ type: 'object', properties: { _source: ref(name) } })
+    ambiguous.components.schemas.TwoSources = { allOf: [ref('Hit'), { oneOf: [source('StringTermsBucket'), source('MlSource')] }] }
+    const report = new GenericLabeler().label(ambiguous)
+    expect(report.unresolved).toEqual(['#/components/schemas/TwoBucketArrays', '#/components/schemas/TwoSources'])
+    expect(ambiguous.components.schemas.TwoBucketArrays['x-type-arguments']).toBeUndefined()
+    expect(ambiguous.components.schemas.TwoSources['x-type-arguments']).toBeUndefined()
+  })
+
+  test('an overlay union is looked into: the same schema in every branch is the argument, in only some it is reported', () => {
+    const branches = spec()
+    const source = (name: string): Record<string, any> => ({ type: 'object', properties: { _source: ref(name) } })
+    branches.components.schemas.SameSource = { allOf: [ref('Hit'), { oneOf: [source('MlSource'), { ...source('MlSource'), required: ['_source'] }] }] }
+    branches.components.schemas.SomeSource = { allOf: [ref('Hit'), { oneOf: [source('MlSource'), { type: 'object', properties: { _id: { type: 'string' } } }] }] }
+    const report = new GenericLabeler().label(branches)
+    expect(branches.components.schemas.SameSource['x-type-arguments']).toEqual({ TDocument: ref('MlSource') })
+    expect(report.unresolved).toEqual(['#/components/schemas/SomeSource'])
+    expect(branches.components.schemas.SomeSource['x-type-arguments']).toBeUndefined()
+  })
 })

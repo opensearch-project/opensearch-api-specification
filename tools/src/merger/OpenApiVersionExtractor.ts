@@ -48,15 +48,19 @@ export default class OpenApiVersionExtractor {
     this._logger.info(`Extracting version ${this._target_version} ...`)
     this.#remove_keys_not_matching_semver()
     this.#remove_unused()
-    this.#relabel_unions()
+    this.#relabel()
   }
 
   // Removing version-specific branches can change what kind of union a schema is, and which parts of a generic type
   // are instantiated, so label the unions and the generic instantiations again.
-  #relabel_unions(): void {
+  #relabel(): void {
     if (this._spec === undefined) return
     new UnionLabeler().label(this._spec)
-    new GenericLabeler().label(this._spec)
+    const { unresolved } = new GenericLabeler().label(this._spec)
+    unresolved.forEach(location => { this._logger.info(`Unresolved generic instantiation at ${location}`) })
+    if (unresolved.length > 0) {
+      this._logger.warn(`${unresolved.length} generic instantiations could not be labeled in the ${this._target_version?.toString()} spec; run with --verbose to list them.`)
+    }
   }
 
   #exclude_per_semver(obj: any): boolean {
