@@ -42,7 +42,8 @@ prologues:
           follower_cluster_role: all_access
 epilogues:
   # A replication task still finishing its restore can re-add the follower's write block
-  # after the first _stop. The 403 is tolerated, and a second _stop clears the block.
+  # after the first _stop. The 403 is tolerated, and a second _stop clears the block
+  # (_stop removes the block before validating, so it does so even when it returns 400).
   - path: /_plugins/_replication/{index}/_stop
     method: POST
     parameters:
