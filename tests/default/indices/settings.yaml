@@ -5,8 +5,24 @@ description: Test settings for an index.
 prologues:
   - path: /movies
     method: PUT
+  - path: /articles
+    method: PUT
+    request:
+      payload:
+        settings:
+          analysis:
+            analyzer:
+              summary_english:
+                type: english
+                stem_exclusion: [authority, authorization]
+                stopwords: [a, the]
+              summary_turkish:
+                type: turkish
 epilogues:
   - path: /movies
+    method: DELETE
+    status: [200, 404]
+  - path: /articles
     method: DELETE
     status: [200, 404]
 chapters:
@@ -37,6 +53,25 @@ chapters:
               provided_name: movies
               blocks:
                 write: 'true'
+  - synopsis: Get settings for an index with language analyzers.
+    path: /{index}/_settings
+    method: GET
+    parameters:
+      index: articles
+    response:
+      status: 200
+      payload:
+        articles:
+          settings:
+            index:
+              analysis:
+                analyzer:
+                  summary_english:
+                    type: english
+                    stem_exclusion: [authority, authorization]
+                    stopwords: [a, the]
+                  summary_turkish:
+                    type: turkish
   - synopsis: Get a specific setting for an index.
     path: /{index}/_settings/{name}
     method: GET
