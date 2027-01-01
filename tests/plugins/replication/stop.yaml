@@ -37,6 +37,21 @@ prologues:
           leader_cluster_role: all_access
           follower_cluster_role: all_access
 epilogues:
+  # The chapter's _stop can leave a write block re-added by the replication task, so
+  # DELETE tolerates 403 and a second _stop clears the block; see autofollow.yaml.
+  - path: /music-names
+    method: DELETE
+    status: [200, 403, 404]
+  - path: /_plugins/_replication/{index}/_stop
+    method: POST
+    parameters:
+      index: music-names
+    request:
+      payload: {}
+    status: [200, 400]
+  - path: /music-names
+    method: DELETE
+    status: [200, 404]
   - path: /music
     method: DELETE
     status: [200, 404]
