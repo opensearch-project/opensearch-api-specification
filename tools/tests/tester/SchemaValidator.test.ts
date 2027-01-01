@@ -32,6 +32,13 @@ describe('SchemaValidator on the labeled spec', () => {
     expect(validator.validate(schema, { index: 'i', path: 'p', id: '1', query: { match_all: {} } }).result).toBe(Result.FAILED)
   })
 
+  test('validates a payload against a generic instantiation', () => {
+    const terms = spec.components?.schemas?.['_common.aggregations___TermsAggregateBaseStringTermsBucket'] as any
+    expect(terms['x-type-arguments']).toBeDefined()
+    const schema = ref('_common.aggregations___StringTermsAggregate')
+    expect(validator.validate(schema, { buckets: [], doc_count_error_upper_bound: 0, sum_other_doc_count: 0 }).result).toBe(Result.PASSED)
+  })
+
   test('validates a payload against a container union', () => {
     const schema = ref('_common.aggregations___AggregationContainer')
     expect(validator.validate(schema, { avg: { field: 'price' } }).result).toBe(Result.PASSED)
