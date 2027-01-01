@@ -24,6 +24,7 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Removed duplicate `id` and `query` declarations from `TermsLookup` properties; they are declared only in its `oneOf` branches, so client generators no longer emit duplicate members ([#1388](https://github.com/opensearch-project/opensearch-api-specification/pull/1388))
 
 ### Added
+- Added the `sparse_vector` mapping property (`SparseVectorProperty`) with its `seismic` method, introduced in OpenSearch 3.3, with spec tests ([#1415](https://github.com/opensearch-project/opensearch-api-specification/pull/1415))
 - Added `fusion` and `weights` to `HybridQuery` for fusion mode, introduced in OpenSearch 3.10, with spec tests ([#1401](https://github.com/opensearch-project/opensearch-api-specification/pull/1401))
 - Added the cluster deployment APIs for listing, retrieving, draining, and finishing deployments (OpenSearch 3.9+) ([#1404](https://github.com/opensearch-project/opensearch-api-specification/pull/1404))
 - Added `skip_existing` to the `text_embedding`, `sparse_encoding` and `text_image_embedding` ingest processors (3.0+) ([#1254](https://github.com/opensearch-project/opensearch-api-specification/pull/1254))
